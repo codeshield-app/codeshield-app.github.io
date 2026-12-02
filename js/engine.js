@@ -3,9 +3,10 @@
 import { RULES, COMMENT_LINE } from "./rules.js";
 import { generateTest } from "./tests.js";
 import { autoPatch } from "./patch.js";
-import { taintScan, flowStillOpen, flowPatch } from "./taint.js";
+import { flowStillOpen, flowPatch } from "./taint.js";
+import { analyzeProject } from "./interproc.js";
 
-export const ENGINE_VERSION = "0.4";
+export const ENGINE_VERSION = "0.7";
 
 const EXT_LANG = {
   py:"python", js:"javascript", jsx:"javascript", ts:"javascript", tsx:"javascript", mjs:"javascript", cjs:"javascript", vue:"javascript",
@@ -31,9 +32,8 @@ export function detectLanguage(code, hint){
 
 let nextId = 1;
 
-/* Scan one piece of code. `file` is an optional path (for repository scans). */
-export function scanCode(code, lang, file){
-  const lines = code.split(/\r?\n/);
+/* line rules: every rule checked on every line */
+function lineFindings(lines, lang, file){
   const findings = [];
   lines.forEach((raw, i) => {
     if (!raw.trim() || COMMENT_LINE.test(raw) || raw.length > 2000) return;
@@ -52,23 +52,43 @@ export function scanCode(code, lang, file){
       });
     }
   });
-  // second pass: input that reaches a dangerous call on a later line
-  const skip = new Set(findings.map(f => `${f.ruleId}@${f.line}`));
-  taintScan(lines, lang, skip).forEach(fl => {
-    const r = RULES.find(x => x.id === fl.kind);
-    const ap = flowPatch(fl.kind, fl.raw, fl.var, lang);
-    findings.push({
-      id:nextId++, file:file || null, lang,
-      ruleId:r.id, cwe:r.cwe, owasp:r.owasp, severity:r.severity,
-      name_en:r.en, name_ar:r.ar, why_en:r.why_en, why_ar:r.why_ar, fix_en:r.fix_en, fix_ar:r.fix_ar,
-      line:fl.line, raw:fl.raw, snippet:fl.raw.trim().slice(0, 240),
-      flow:{ var:fl.var, sourceLine:fl.sourceLine, sourceCode:(lines[fl.sourceLine - 1] || "").trim().slice(0, 200) },
-      proof:generateTest(r.id, fl.line, lang),
-      autoPatch:ap, patch:ap || fl.raw, verify:null
-    });
+  return findings;
+}
+
+function flowFinding(fl, lang, file){
+  const r = RULES.find(x => x.id === fl.kind);
+  const ap = flowPatch(fl.kind, fl.raw, fl.var, lang);
+  return {
+    id:nextId++, file:file || null, lang,
+    ruleId:r.id, cwe:r.cwe, owasp:r.owasp, severity:r.severity,
+    name_en:r.en, name_ar:r.ar, why_en:r.why_en, why_ar:r.why_ar, fix_en:r.fix_en, fix_ar:r.fix_ar,
+    line:fl.line, raw:fl.raw, snippet:fl.raw.trim().slice(0, 240),
+    flow:{ var:fl.var, sourceLine:fl.sourceLine, sourceCode:fl.sourceCode, sourceFile:fl.sourceFile || null, via:fl.via || [] },
+    proof:generateTest(r.id, fl.line, lang),
+    autoPatch:ap, patch:ap || fl.raw, verify:null
+  };
+}
+
+/* Scan a whole project: files [{ path, lang, code }]. Data flow is followed across
+   functions and across files (a function defined in one file, called from another). */
+export function scanProject(files){
+  const units = files.map(f => {
+    const lines = f.code.split(/\r?\n/), found = lineFindings(lines, f.lang, f.path);
+    return { path:f.path, lang:f.lang, lines, found, skip:new Set(found.map(x => `${x.ruleId}@${x.line}`)) };
   });
-  findings.sort((a, b) => a.line - b.line);
-  return { findings, lineCount:lines.length, lang };
+  const flows = analyzeProject(units);
+  const byPath = new Map(units.map(u => [u.path, u]));
+  flows.forEach(fl => { const u = byPath.get(fl.path); u.found.push(flowFinding(fl, u.lang, u.path)); });
+  let findings = [], lineCount = 0;
+  units.forEach(u => { u.found.sort((a, b) => a.line - b.line); findings = findings.concat(u.found); lineCount += u.lines.length; });
+  return { findings, lineCount, crossFile:flows.filter(f => f.sourceFile).length, crossFunction:flows.filter(f => f.via && f.via.length).length };
+}
+
+/* Scan one piece of code. `file` is an optional path (for repository scans). */
+export function scanCode(code, lang, file){
+  const r = scanProject([{ path:file || "", lang, code }]);
+  r.findings.forEach(f => { if (!file) f.file = null; });
+  return { findings:r.findings, lineCount:r.lineCount, lang };
 }
 
 export function hitsOn(code){
@@ -93,10 +113,12 @@ export function verifyFinding(f, patched){
   const changed = !!f.patch.trim() && f.patch.trim() !== f.raw.trim();
   const hits = changed ? hitsOn(f.patch) : [];
   if (changed && f.flow && flowStillOpen(f.ruleId, f.patch, f.flow.var, f.lang)) hits.unshift({ rule:f.ruleId, line:1 });
-  const same = hits.filter(h => h.rule === f.ruleId), added = hits.filter(h => h.rule !== f.ruleId);
+  // a different issue that was already on the original line is reported as its own finding, so it is not "new"
+  const before = new Set(hitsOn(f.raw).map(h => h.rule));
+  const same = hits.filter(h => h.rule === f.ruleId), added = hits.filter(h => h.rule !== f.ruleId && !before.has(h.rule));
   const evidence = [
     { t, step:"original", rule:f.ruleId + (f.flow ? " (data flow)" : ""), input:f.raw.trim(), result:orig ? "FAIL" : "PASS" },
-    { t, step:"patched", rules:RULES.length, input:f.patch.trim(), result:!changed ? "NOT_RUN" : hits.length ? "FAIL" : "PASS", hits:hits.map(h => `${h.rule}@${h.line}`) }
+    { t, step:"patched", rules:RULES.length, input:f.patch.trim(), result:!changed ? "NOT_RUN" : (same.length || added.length) ? "FAIL" : "PASS", hits:[...same, ...added].map(h => `${h.rule}@${h.line}`), preexisting:hits.filter(h => h.rule !== f.ruleId && before.has(h.rule)).map(h => h.rule) }
   ];
   let status = "verified", reason = "ok";
   if (!orig) { status = "failed"; reason = "not_reproduced"; }

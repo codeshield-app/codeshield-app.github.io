@@ -1,7 +1,7 @@
 <!--
   CodeShield — Find it, fix it, prove it.
   © 2026 Lamis Alanazi. All rights reserved.
-  v0.4 — rules + data-flow tracking + Proof Lab + project scan + local history + SARIF + offline. Runs fully in the browser.
+  v0.7 — rules + cross-function / cross-file data-flow tracking + NCA ECC-2:2024 mapping + Proof Lab + project scan + local history + SARIF + offline. Runs fully in the browser.
 -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -38,7 +38,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -71,9 +71,9 @@
 <!-- =============================== HOME =============================== -->
 <section id="home" class="screen active"><div class="container">
   <div class="hero">
-    <div class="badge"><span class="pulse"></span><span data-en="WORKING PROTOTYPE · v0.5">نموذج أولي يعمل · v0.5</span></div>
+    <div class="badge nca-badge"><span class="pulse"></span><span data-en="🇸🇦 Aligned with Saudi NCA controls · ECC-2:2024">🇸🇦 متوافق مع ضوابط الهيئة الوطنية للأمن السيبراني · ECC-2:2024</span></div>
     <h1>CODE<span>SHIELD</span></h1>
-    <div class="hero-sub" data-en="Code security &amp; verified remediation">أمن الشيفرة والإصلاح المُثبت</div>
+    <div class="hero-sub" data-en="Arabic code security, aligned with national standards">أمن الشيفرة بالعربي، وفق المعايير الوطنية</div>
     <div class="hero-tag" data-en="Other tools suggest a fix. CodeShield <em>proves</em> it.">الأدوات الأخرى تقترح إصلاحًا. كودشيلد <em>يُثبته</em>.</div>
     <div class="hero-buttons">
       <button class="btn primary" data-go="scanner" data-en="Scan code now →">افحص كودًا الآن ←</button>
@@ -94,14 +94,14 @@
   <div class="features">
     <div class="card feature"><div class="ic">✅</div><h3 data-en="Proof, not just a patch">إثبات، لا مجرد اقتراح</h3><p data-en="Every fix is re-checked. A finding is marked verified only after the check is recorded failing on the original and passing on the fix.">كل إصلاح يُعاد فحصه. لا تُعلَّم الثغرة «مُتحقَّق منها» إلا بعد تسجيل فشل الفحص على الأصل ونجاحه على الإصلاح.</p></div>
     <div class="card feature"><div class="ic">ع</div><h3 data-en="Arabic-first">عربي أولًا</h3><p data-en="Every finding is explained in full Arabic — written, not machine-translated.">كل ثغرة مشروحة بالعربية كاملة، بصياغة مكتوبة لا بترجمة آلية.</p></div>
-    <div class="card feature"><div class="ic">🛡️</div><h3 data-en="Standards-mapped">مربوط بالمعايير</h3><p data-en="Each rule carries its CWE identifier and OWASP Top 10 (2021) category.">كل قاعدة تحمل معرّف CWE وتصنيفها في قائمة OWASP العشرة (٢٠٢١).</p></div>
+    <div class="card feature"><div class="ic">🛡️</div><h3 data-en="National &amp; global standards">معايير وطنية وعالمية</h3><p data-en="Each rule carries its CWE identifier, its OWASP Top 10 (2021) category and the Saudi NCA control (ECC-2:2024) it aligns with.">كل قاعدة تحمل معرّف CWE وتصنيفها في OWASP العشرة (٢٠٢١)، وضابط الهيئة الوطنية للأمن السيبراني (ECC-2:2024) المرتبط بها.</p></div>
     <div class="card feature"><div class="ic">🔒</div><h3 data-en="Private by design">الخصوصية أولًا</h3><p data-en="The engine and the history database run inside your browser. Your code never leaves this page.">المحرك وقاعدة بيانات السجل يعملان داخل متصفحك. كودك لا يغادر هذه الصفحة.</p></div>
   </div>
 
   <h3 class="section-h" data-en="How it works">كيف يعمل</h3>
   <div class="steps">
     <div class="card step"><div class="n">01</div><h4 data-en="Scan">افحص</h4><p data-en="Paste code or a GitHub link.">الصق كودًا أو رابط مستودع.</p></div>
-    <div class="card step"><div class="n">02</div><h4 data-en="Detect">اكتشف</h4><p data-en="23 rules plus data-flow tracking across lines.">٢٣ قاعدة مع تتبّع البيانات عبر الأسطر.</p></div>
+    <div class="card step"><div class="n">02</div><h4 data-en="Detect">اكتشف</h4><p data-en="23 rules plus data-flow tracking across lines, functions and files.">٢٣ قاعدة مع تتبّع البيانات عبر الأسطر والدوال والملفات.</p></div>
     <div class="card step"><div class="n">03</div><h4 data-en="Explain">اشرح</h4><p data-en="Why it is dangerous, in Arabic.">لماذا هي خطرة، بالعربي.</p></div>
     <div class="card step"><div class="n">04</div><h4 data-en="Fix">أصلح</h4><p data-en="A drafted, editable patch.">إصلاح جاهز قابل للتعديل.</p></div>
     <div class="card step key"><div class="n">05</div><h4 data-en="Prove">أثبت</h4><p data-en="Recorded fail → pass evidence.">دليل مُسجَّل: فشل ← نجاح.</p></div>
@@ -134,7 +134,7 @@
       <textarea class="code-input" id="codeInput" aria-label="الشيفرة المراد فحصها" data-aria-en="Code to scan" spellcheck="false" placeholder="// paste your code here…"></textarea>
       <div class="engine-note">
         <strong data-en="Honest limits:">الحدود بصراحة:</strong>
-        <span data-en="deterministic rules plus a lightweight data-flow tracker that follows input through variable assignments within one file. It does not follow data through function calls, object fields or other files, so some flaws can still be missed. There is no machine-learning model — every result comes from an explicit, auditable rule.">قواعد حتمية مع متتبّع خفيف لتدفّق البيانات يتبع المدخل عبر إسناد المتغيرات داخل الملف الواحد. لا يتتبّع البيانات عبر استدعاء الدوال أو حقول الكائنات أو بين الملفات، لذلك قد تفوته بعض الثغرات. لا يوجد نموذج تعلّم آلي — كل نتيجة صادرة عن قاعدة صريحة قابلة للمراجعة.</span>
+        <span data-en="deterministic rules plus a data-flow tracker that follows untrusted input through variables, into the functions it is passed to, and across the files of a project. It does not follow object fields, dynamic calls or framework magic, so some flaws can still be missed. There is no machine-learning model — every result comes from an explicit, auditable rule.">قواعد حتمية مع متتبّع لتدفّق البيانات يلاحق المدخل غير الموثوق عبر المتغيرات، وداخل الدوال التي يُمرَّر إليها، وبين ملفات المشروع. لا يتتبّع حقول الكائنات أو الاستدعاءات الديناميكية، لذلك قد تفوته بعض الثغرات. لا يوجد نموذج تعلّم آلي — كل نتيجة صادرة عن قاعدة صريحة قابلة للمراجعة.</span>
       </div>
     </div>
     <div>
@@ -204,8 +204,10 @@
   <div id="acadHeader"></div>
   <div class="tabs">
     <button class="tab" data-actab="hunt" data-en="🎯 Vulnerability Hunt">🎯 صيد الثغرات</button>
+    <button class="tab" data-actab="videos" data-en="🎬 Video lessons">🎬 دروس مرئية</button>
     <button class="tab" data-actab="lessons" data-en="📚 Lessons">📚 الدروس</button>
     <button class="tab" data-actab="badges" data-en="🏅 Badges">🏅 الشارات</button>
+    <button class="tab" data-actab="pilot" data-en="🧪 Field study">🧪 التجربة الميدانية</button>
   </div>
   <div id="acadBody"></div>
 </div></section>
@@ -244,7 +246,7 @@
   <div class="page-title">
     <div class="eyebrow" data-en="RULE CATALOG">دليل القواعد</div>
     <h2 data-en="What the engine detects.">ماذا يكتشف المحرك.</h2>
-    <p data-en="Every rule in this version, with its CWE identifier and OWASP category. Select one to see it explained.">كل قاعدة في هذه النسخة مع معرّف CWE وتصنيف OWASP. اختر واحدة لعرض شرحها.</p>
+    <p data-en="Every rule in this version, with its CWE identifier, OWASP category and the Saudi NCA control (ECC-2:2024) it aligns with. Select one to see it explained.">كل قاعدة في هذه النسخة مع معرّف CWE وتصنيف OWASP، وضابط الهيئة الوطنية للأمن السيبراني (ECC-2:2024) المرتبط بها. اختر واحدة لعرض شرحها.</p>
   </div>
   <div class="rules-layout">
     <div class="card">
@@ -310,7 +312,7 @@
   <h3 class="section-h" data-en="Architecture">البنية</h3>
   <div class="arch">
     <div class="card arch-node"><div class="ic">◉</div><h4 data-en="Code intake">استقبال الكود</h4><p data-en="Pasted code or files fetched from GitHub, read in the browser.">كود ملصوق أو ملفات من GitHub، تُقرأ داخل المتصفح.</p></div>
-    <div class="card arch-node"><div class="ic">⌁</div><h4 data-en="Rule engine">محرك القواعد</h4><p data-en="23 deterministic rules, plus data-flow tracking across lines.">٢٣ قاعدة حتمية، مع تتبّع تدفّق البيانات عبر الأسطر.</p></div>
+    <div class="card arch-node"><div class="ic">⌁</div><h4 data-en="Rule engine">محرك القواعد</h4><p data-en="23 deterministic rules, plus data-flow tracking across lines, functions and files.">٢٣ قاعدة حتمية، مع تتبّع تدفّق البيانات عبر الأسطر والدوال والملفات.</p></div>
     <div class="card arch-node"><div class="ic">✦</div><h4 data-en="Fix synthesis">صياغة الإصلاح</h4><p data-en="A language-aware patch, editable by the developer.">إصلاح يراعي اللغة، قابل للتعديل من المطوّر.</p></div>
     <div class="card arch-node"><div class="ic">✓</div><h4 data-en="Proof Lab">مختبر الإثبات</h4><p data-en="Recorded check: fails on original, passes on fix.">فحص مُسجَّل: يفشل على الأصل وينجح على الإصلاح.</p></div>
     <div class="card arch-node"><div class="ic">▤</div><h4 data-en="Report &amp; history">التقرير والسجل</h4><p data-en="PDF/JSON report and a local IndexedDB history.">تقرير PDF وJSON وسجل محلي في IndexedDB.</p></div>
@@ -323,7 +325,9 @@
     <div class="card road done"><span class="tag">v0.3 ✓</span><p data-en="23 rules, GitHub repository scan, local history database, security dashboard and PDF report.">٢٣ قاعدة، وفحص مستودعات GitHub، وقاعدة بيانات محلية للسجل، ولوحة أمان، وتقرير PDF.</p></div>
     <div class="card road done"><span class="tag">v0.4 ✓</span><p data-en="Data-flow tracking across lines, a 140-case accuracy suite, local file and folder upload, diff view, one-click fixed file, SARIF export, a strict Content-Security-Policy and offline install.">تتبّع تدفّق البيانات عبر الأسطر، ومجموعة اختبار دقة من ١٤٠ حالة، ورفع ملفات ومجلدات من الجهاز، وعرض الفرق، وتنزيل الملف المُصلَّح بضغطة، وتصدير SARIF، وسياسة أمان محتوى صارمة، والعمل دون إنترنت.</p></div>
     <div class="card road done"><span class="tag">v0.5 ✓</span><p data-en="CodeShield Academy: the Vulnerability Hunt game with three levels, a lesson for every rule, XP, shield levels, daily goals, streaks and badges — saved locally, no account.">أكاديمية كودشيلد: لعبة «صيد الثغرات» بثلاثة مستويات، ودرس لكل قاعدة، ونقاط ودروع وهدف يومي وسلسلة أيام وشارات — محفوظة محليًا وبدون حساب.</p></div>
-    <div class="card road"><span class="tag">v0.6</span><p data-en="Follow data through function calls (AST parsing), and run the generated unit tests inside the browser.">تتبّع البيانات عبر استدعاء الدوال (تحليل AST)، وتشغيل اختبارات الوحدة المولَّدة داخل المتصفح.</p></div>
+    <div class="card road done"><span class="tag">v0.6 ✓</span><p data-en="National identity, every rule mapped to the NCA Essential Cybersecurity Controls (ECC-2:2024), animated Arabic video lessons, and a faster Vulnerability Hunt with streaks and a champions board.">هوية وطنية، وربط كل قاعدة بالضوابط الأساسية للأمن السيبراني من الهيئة الوطنية (ECC-2:2024)، ودروس مرئية عربية متحركة، ولعبة «صيد الثغرات» بسلاسل ولوحة أبطال.</p></div>
+    <div class="card road done"><span class="tag">v0.7 ✓</span><p data-en="Data flow across functions and across files, functions that return input or sanitise it are learned automatically, an NCA alignment panel and table in the PDF report, and a 155-case accuracy suite.">تتبّع البيانات بين الدوال وبين الملفات، والتعرّف تلقائيًا على الدوال التي تُرجع مدخلًا أو تنظّفه، ولوحة التوافق مع ضوابط الهيئة وجدولها في تقرير PDF، ومجموعة اختبار من ١٥٥ حالة.</p></div>
+    <div class="card road"><span class="tag">v0.8</span><p data-en="A VS Code extension, Java rules, and running the generated unit tests inside the browser.">إضافة لـ VS Code، وقواعد Java، وتشغيل اختبارات الوحدة المولَّدة داخل المتصفح.</p></div>
     <div class="card road"><span class="tag">v1.0</span><p data-en="An AI layer that drafts fixes, with the rule engine kept as the verification gate; measured against the OWASP Benchmark.">طبقة ذكاء اصطناعي تصيغ الإصلاحات، مع إبقاء محرك القواعد بوابةً للتحقق، وقياس الدقة على OWASP Benchmark.</p></div>
   </div>
   <div class="footer"><span data-en="Built by Lamis Alanazi · Software &amp; Web Development">تطوير: لميس العنزي · تقنية البرمجيات وتطوير الويب</span><span class="ltr">© 2026 Lamis Alanazi · All Rights Reserved</span></div>

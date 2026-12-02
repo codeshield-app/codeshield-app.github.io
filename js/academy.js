@@ -4,6 +4,8 @@
 import { RULES } from "./rules.js";
 import { CASES } from "./benchmark.js";
 import { scanCode } from "./engine.js";
+import { videosHTML, initVideos } from "./videos.js";
+import { pilotHTML, initPilot } from "./pilot.js";
 import { progress, track, levelOf, BADGES, DAILY_GOAL } from "./progress.js";
 
 const FILLERS = {
@@ -119,7 +121,7 @@ export function initAcademy(ui){
   /* ---------- game ---------- */
   function startRound(level){
     const qs = buildRound(level);
-    game = { level, qs, i:0, phase:"line", picked:null, chosen:null, opts:options(qs[0].rule), score:0, lineOk:0, xp:0, left:LEVELS_GAME[level].time };
+    game = { level, qs, i:0, phase:"line", picked:null, chosen:null, opts:options(qs[0].rule), score:0, lineOk:0, xp:0, left:LEVELS_GAME[level].time, streak:0, best:0, bonus:0 };
     startTimer(); renderBody();
   }
   function startTimer(){
@@ -137,11 +139,17 @@ export function initAcademy(ui){
   function finishQuestion(timeout){
     const q = game.qs[game.i], L = LEVELS_GAME[game.level];
     const lineOk = game.picked === q.answer, typeOk = game.chosen === q.rule;
-    const gained = Math.round(((lineOk ? 5 : 0) + (typeOk ? 5 : 0)) * L.mult);
-    game.phase = "result"; game.timeout = !!timeout;
+    // streak: consecutive fully-correct answers multiply XP (×1.5 from 3 in a row, ×2 from 5)
+    if (lineOk && typeOk) game.streak++; else game.streak = 0;
+    game.best = Math.max(game.best, game.streak);
+    const combo = game.streak >= 5 ? 2 : game.streak >= 3 ? 1.5 : 1;
+    const speed = lineOk && typeOk && !timeout ? Math.round(game.left / L.time * 4) : 0;   // up to +4 for a fast answer
+    const gained = Math.round(((lineOk ? 5 : 0) + (typeOk ? 5 : 0) + speed) * L.mult * combo);
+    game.phase = "result"; game.timeout = !!timeout; game.lastGain = gained; game.lastCombo = combo; game.lastSpeed = speed;
     if (lineOk) game.lineOk++;
     if (lineOk && typeOk) game.score++;
     game.xp += gained;
+    sfx(lineOk && typeOk);
     clearInterval(game.timer);
     track("hunt", { correct:lineOk && typeOk, rule:q.rule, flow:q.flow, xp:gained });
     renderBody();
@@ -150,6 +158,7 @@ export function initAcademy(ui){
     game.i++;
     if (game.i >= game.qs.length){
       game.phase = "done";
+      game.rank = saveScore({ xp:game.xp, score:game.score, total:game.qs.length, level:game.level, best:game.best });
       const res = track("round", { perfect:game.score === game.qs.length });
       game.newBadges = res && res.newBadges || [];
       const LG = LEVELS_GAME[game.level];   // booth mode listens for this to offer the hall of fame
@@ -158,6 +167,35 @@ export function initAcademy(ui){
       game.phase = "line"; game.picked = null; game.chosen = null; game.opts = options(game.qs[game.i].rule); startTimer();
     }
     renderBody();
+  }
+
+  /* ---------- sound + champions board (local to this browser) ---------- */
+  let actx = null;
+  function sfx(ok){
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const notes = ok ? [660, 880] : [220, 165];
+      notes.forEach((f, k) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = ok ? "triangle" : "sawtooth";
+        o.frequency.value = f; g.gain.setValueAtTime(.08, actx.currentTime + k * .12); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + k * .12 + .18);
+        o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + k * .12); o.stop(actx.currentTime + k * .12 + .2); });
+    } catch (e) {}
+  }
+  const BOARD_KEY = "codeshield-champions";
+  const loadBoard = () => { try { return JSON.parse(localStorage.getItem(BOARD_KEY)) || []; } catch (e) { return []; } };
+  function saveScore(s){
+    const who = (progress && progress().name) || T("Player", "لاعب");
+    const row = { ...s, name:who, at:Date.now() };
+    const list = [...loadBoard(), row].sort((a, b) => b.xp - a.xp).slice(0, 5);
+    try { localStorage.setItem(BOARD_KEY, JSON.stringify(list)); } catch (e) {}
+    const i = list.findIndex(r => r.at === row.at);
+    return i >= 0 ? i + 1 : null;
+  }
+  function boardHTML(){
+    const list = loadBoard();
+    if (!list.length) return "";
+    const medal = ["🥇", "🥈", "🥉", "4", "5"];
+    return `<div class="champ"><div class="label">🏆 ${T("Champions board", "لوحة الأبطال")}</div>
+      ${list.map((r, k) => `<div class="champ-row"><span class="m">${medal[k]}</span><span class="n">${esc(r.name)}</span><span class="note">${T(LEVELS_GAME[r.level].en, LEVELS_GAME[r.level].ar)} · ${r.score}/${r.total}</span><b class="ltr">${r.xp} XP</b></div>`).join("")}</div>`;
   }
 
   function huntHTML(){
@@ -173,6 +211,8 @@ export function initAcademy(ui){
             <span class="note">${L.size} ${T("lines", "أسطر")} · ${L.time}${T("s", " ث")}${L.flow ? ` · ${T("data flow", "تدفّق بيانات")}` : ""}</span>
             <span class="chip meta">×${L.mult} XP</span>
           </button>`).join("")}</div>
+        <p class="note" style="margin-top:10px">🔥 ${T("3 correct in a row = ×1.5 XP, 5 in a row = ×2. Faster answers earn a speed bonus.", "٣ إجابات صحيحة متتالية = ×١٫٥ نقاط، و٥ متتالية = ×٢. والإجابة الأسرع تكسبك نقاط سرعة إضافية.")}</p>
+        ${boardHTML()}
       </div>`;
     if (game.phase === "done") return `
       <div class="card card-pad hunt-intro">
@@ -182,7 +222,10 @@ export function initAcademy(ui){
           <div><b>${game.score}/${game.qs.length}</b><span>${T("fully correct", "إجابة كاملة")}</span></div>
           <div><b>${game.lineOk}/${game.qs.length}</b><span>${T("lines found", "سطر صحيح")}</span></div>
           <div><b class="ltr">+${game.xp}</b><span>XP</span></div>
+          <div><b>🔥 ${game.best}</b><span>${T("best streak", "أطول سلسلة")}</span></div>
         </div>
+        ${game.rank ? `<p class="champ-new">🏆 ${T(`You're #${game.rank} on the champions board!`, `دخلت لوحة الأبطال في المركز ${game.rank}!`)}</p>` : ""}
+        ${boardHTML()}
         ${game.newBadges.length ? `<p class="note">${T("New badges:", "شارات جديدة:")} ${game.newBadges.map(b => `${b.ic} ${T(b.en, b.ar)}`).join(" · ")}</p>` : ""}
         <div class="row" style="justify-content:center;margin-top:14px">
           <button class="btn primary" data-ac="start" data-level="${game.level}">${T("Play again", "جولة جديدة")}</button>
@@ -195,7 +238,7 @@ export function initAcademy(ui){
       <div class="card card-pad">
         <div class="hunt-top">
           <span class="chip meta">${T(L.en, L.ar)}</span>
-          <span class="note">${T("Question", "سؤال")} ${game.i + 1}/${game.qs.length} · <b class="ltr">${game.xp} XP</b></span>
+          <span class="note">${T("Question", "سؤال")} ${game.i + 1}/${game.qs.length} · <b class="ltr">${game.xp} XP</b>${game.streak >= 2 ? ` · <b class="streak">🔥 ${game.streak}${game.streak >= 5 ? " ×2" : game.streak >= 3 ? " ×1.5" : ""}</b>` : ""}</span>
           <button class="btn sm" data-ac="quit">${T("Quit", "خروج")}</button>
         </div>
         <div class="timebar"><span id="huntTime" style="width:${res ? 0 : game.left / L.time * 100}%"></span></div>
@@ -212,6 +255,7 @@ export function initAcademy(ui){
           return `<button class="btn opt ${cls}" data-ac="type" data-rule="${id}" ${res ? "disabled" : ""}>${esc(ruleName(id))}</button>`; }).join("")}</div>` : ""}
         ${res ? `
           <div class="box ${game.picked === q.answer && game.chosen === q.rule ? "fix" : "lab"}" style="margin-top:14px">
+            ${game.lastGain ? `<div class="gain">+${game.lastGain} XP${game.lastSpeed ? ` · ⚡ ${T("speed", "سرعة")} +${game.lastSpeed}` : ""}${game.lastCombo > 1 ? ` · 🔥 ×${game.lastCombo}` : ""}</div>` : ""}
             <div class="label">${game.picked === q.answer && game.chosen === q.rule ? T("Correct! ", "إجابة صحيحة! ") : T("The answer: ", "الإجابة: ")}${esc(ruleName(q.rule))} — ${T("line", "سطر")} ${q.answer}${q.flow ? ` · ${T(`input enters on line ${f.flow.sourceLine}`, `المدخل يدخل في سطر ${f.flow.sourceLine}`)}` : ""}</div>
             <p>${esc(T(f.why_en, f.why_ar))}</p>
             <p style="margin-top:6px"><b>${T("Fix:", "الإصلاح:")}</b> ${esc(T(f.fix_en, f.fix_ar))}</p>
@@ -278,12 +322,15 @@ export function initAcademy(ui){
 
   function renderBody(){
     renderHeader();
-    $("acadBody").innerHTML = tab === "hunt" ? huntHTML() : tab === "lessons" ? lessonsHTML() : badgesHTML();
+    $("acadBody").innerHTML = tab === "hunt" ? huntHTML() : tab === "lessons" ? lessonsHTML() : tab === "videos" ? videosHTML(T, esc) : tab === "pilot" ? pilotHTML(T, esc) : badgesHTML();
+    if (tab === "videos") vids.refresh();
   }
+  const vids = initVideos(T, esc, () => renderBody());
+  initPilot(() => renderBody(), toast);
 
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-actab]");
-    if (t){ tab = t.dataset.actab; if (tab !== "lessons"){ lessonOpen = null; lessonQuiz = null; } renderBody(); return; }
+    if (t){ tab = t.dataset.actab; if (tab !== "videos") vids.stop(); if (tab !== "lessons"){ lessonOpen = null; lessonQuiz = null; } renderBody(); return; }
     const a = e.target.closest("[data-ac]"); if (!a) return;
     const act = a.dataset.ac;
     if (act === "start") startRound(a.dataset.level);

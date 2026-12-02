@@ -1,5 +1,6 @@
 /* CodeShield — printable report. Rendered into a hidden iframe and printed;
    the browser's "Save as PDF" turns it into a PDF with proper Arabic shaping. */
+import { NCA_MAP, ncaSummary } from "./nca.js";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
 export function buildReportHTML(scan, lang){
@@ -9,10 +10,12 @@ export function buildReportHTML(scan, lang){
   const st = f => !f.verify ? T("Test generated (not verified)", "تم توليد الاختبار (لم يُتحقَّق)")
     : f.verify.status === "verified" ? T("✓ Fix verified", "✓ تم التحقق من الإصلاح") : T("✗ Not verified", "✗ لم يتحقق");
   const s = scan.summary;
+  const nca = ncaSummary(scan.findings);
+  const ncaRows = nca.map(r => `<tr class="${r.status}"><td class="ltr">${r.id}</td><td>${esc(ar ? r.ar : r.en)}</td><td class="ltr">${r.rules.join(", ")}</td><td>${r.total}</td><td><b>${r.status === "clear" ? T("✓ No findings", "✓ لا ملاحظات") : r.status === "fixed" ? T("✓ Fixed & verified", "✓ أُصلحت وتحقّقت") : T(`⚠ ${r.open} open`, `⚠ ${r.open} مفتوحة`)}</b></td></tr>`).join("");
   const rows = scan.findings.map((f, i) => `
     <section class="f">
       <h3>${i + 1}. ${esc(ar ? f.name_ar : f.name_en)} <span class="sev ${f.severity.toLowerCase()}">${sev(f.severity)}</span></h3>
-      <div class="meta ltr">${esc(f.cwe)} · ${esc(f.owasp)} · ${f.file ? esc(f.file) + " : " : T("line ", "سطر ")}${f.line}</div>
+      <div class="meta ltr">${esc(f.cwe)} · ${esc(f.owasp)} · NCA ECC-2:2024 ${esc((NCA_MAP[f.ruleId] || []).join(", "))} · ${f.file ? esc(f.file) + " : " : T("line ", "سطر ")}${f.line}</div>
       <div class="lbl">${T("Vulnerable line", "السطر المصاب")}</div><pre class="bad">${esc(f.snippet)}</pre>
       <p>${esc(ar ? f.why_ar : f.why_en)}</p>
       <div class="lbl">${T("Fix", "الإصلاح")}</div><p>${esc(ar ? f.fix_ar : f.fix_en)}</p>
@@ -27,8 +30,8 @@ export function buildReportHTML(scan, lang){
   @page{ size:A4; margin:16mm 14mm; }
   body{ font-family:Cairo,Arial,sans-serif; color:#172033; font-size:12px; line-height:1.7; }
   .ltr, pre{ direction:ltr; text-align:left; unicode-bidi:isolate; }
-  header{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #2f7ec2; padding-bottom:10px; margin-bottom:16px; }
-  h1{ font-size:24px; margin:0; color:#2f7ec2; letter-spacing:1px; direction:ltr; }
+  header{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #006c35; padding-bottom:10px; margin-bottom:16px; }
+  h1{ font-size:24px; margin:0; color:#006c35; letter-spacing:1px; direction:ltr; }
   h2{ font-size:15px; margin:18px 0 8px; }
   .kpis{ display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:10px 0 6px; }
   .k{ border:1px solid #dde3ee; border-radius:8px; padding:8px; text-align:center; }
@@ -41,6 +44,7 @@ export function buildReportHTML(scan, lang){
   pre.bad{ border-inline-start:3px solid #d43d63; } pre.good{ border-inline-start:3px solid #1f9d6b; } pre.ev{ color:#55627a; }
   .sev{ font-size:10px; padding:2px 8px; border-radius:99px; margin-inline-start:6px; }
   .sev.high{ background:#fde7ed; color:#d43d63; } .sev.medium{ background:#fdf3e1; color:#b7791f; } .sev.low{ background:#eef1f5; color:#55627a; }
+  table.nca{ width:100%; border-collapse:collapse; font-size:10.5px; } table.nca th{ background:#eef4f0; text-align:start; padding:5px 6px; } table.nca td{ border-top:1px solid #dde3ee; padding:5px 6px; } table.nca tr.open td:last-child{ color:#d43d63; } table.nca tr.clear td:last-child, table.nca tr.fixed td:last-child{ color:#1f9d6b; }
   footer{ margin-top:16px; color:#55627a; font-size:10px; border-top:1px solid #dde3ee; padding-top:8px; }
 </style></head><body>
 <header><div><h1>CODESHIELD</h1><div>${T("Security scan report", "تقرير الفحص الأمني")}</div></div>
@@ -53,10 +57,13 @@ export function buildReportHTML(scan, lang){
   <div class="k"><b style="color:#1f9d6b">${s.verified}</b>${T("Fixes verified", "إصلاحات مُتحقَّقة")}</div>
 </div>
 <div style="color:#55627a">${T("Scanned", "تم فحص")} ${scan.lines} ${T("lines", "سطر")}${scan.files > 1 ? ` · ${scan.files} ${T("files", "ملف")}` : ""} · ${T("engine", "المحرك")} v${scan.engine}</div>
+<h2>🇸🇦 ${T("Alignment with NCA Essential Cybersecurity Controls (ECC-2:2024)", "التوافق مع الضوابط الأساسية للأمن السيبراني (ECC-2:2024)")}</h2>
+<table class="nca"><tr><th>${T("Control", "الضابط")}</th><th>${T("Requirement", "المتطلب")}</th><th>${T("Rules", "القواعد")}</th><th>${T("Findings", "الثغرات")}</th><th>${T("Status", "الحالة")}</th></tr>${ncaRows}</table>
+<div style="color:#55627a;font-size:10.5px">${nca.filter(r => r.status !== "open").length} / ${nca.length} ${T("controls with no open findings", "ضوابط بدون ملاحظات مفتوحة")}</div>
 <h2>${T("Findings", "الثغرات")}</h2>
 ${rows || `<p>${T("No findings matched the active rules.", "لم تطابق أي ثغرة القواعد الفعّالة.")}</p>`}
-<footer>${T("Generated by CodeShield in the browser. Rule-based static analysis: it does not follow data flow across lines, so a clean report is not a guarantee of security.",
-  "أُنشئ بواسطة كودشيلد داخل المتصفح. تحليل ساكن بالقواعد لا يتتبّع تدفّق البيانات عبر الأسطر، لذلك التقرير النظيف ليس ضمانًا كاملًا للأمان.")}</footer>
+<footer>${T("Generated by CodeShield in the browser. Rule-based static analysis with data-flow tracking across lines, functions and files; it does not run the code, so a clean report is not a guarantee of security. NCA alignment is indicative, not a compliance certificate.",
+  "أُنشئ بواسطة كودشيلد داخل المتصفح. تحليل ساكن بالقواعد مع تتبّع تدفّق البيانات عبر الأسطر والدوال والملفات، ولا يشغّل الكود، لذلك التقرير النظيف ليس ضمانًا كاملًا للأمان. التوافق مع ضوابط الهيئة مؤشر استرشادي وليس شهادة امتثال.")}</footer>
 </body></html>`;
 }
 

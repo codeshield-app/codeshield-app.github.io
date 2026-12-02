@@ -1,6 +1,6 @@
 /* CodeShield — user interface. */
 import { RULES } from "./rules.js";
-import { ENGINE_VERSION, detectLanguage, scanCode, verifyFinding, summarize, securityScore, langFromPath } from "./engine.js";
+import { ENGINE_VERSION, detectLanguage, scanCode, scanProject, verifyFinding, summarize, securityScore, langFromPath } from "./engine.js";
 import { db, toRecord } from "./db.js";
 import { fetchRepo } from "./github.js";
 import { printReport } from "./report.js";
@@ -10,6 +10,7 @@ import { applyFixes, diffLines, buildSarif, extFor } from "./export.js";
 import { loadProgress, onProgress, track, setName, progress, levelOf } from "./progress.js";
 import { kv } from "./db.js";
 import { initAcademy } from "./academy.js";
+import { ncaFor, NCA_DOC, ncaSummary } from "./nca.js";
 import { ATTACKS } from "./attacks.js";
 import { initBooth } from "./booth.js";
 
@@ -52,7 +53,7 @@ function setLang(lang){
   if (tour.el) tourRender();
 }
 function setTheme(theme){
-  state.theme = theme; store.set("theme", theme);
+  state.theme = theme; store.set("theme2", theme);
   document.body.classList.toggle("light", theme === "light");
 }
 
@@ -94,7 +95,21 @@ function renderSummary(el, scan){
     <div class="sum"><div class="v">${scan ? scan.lines : 0}</div><div class="k">${T("Lines scanned", "أسطر مفحوصة")}</div></div>
     <div class="sum high"><div class="v">${s.HIGH}</div><div class="k">${T("High", "عالية")}</div></div>
     <div class="sum med"><div class="v">${s.MEDIUM + s.LOW}</div><div class="k">${T("Medium / low", "متوسطة / منخفضة")}</div></div>
-    <div class="sum ok"><div class="v">${s.verified}</div><div class="k">${T("Fixes verified", "إصلاحات مُتحقَّقة")}</div></div>`;
+    <div class="sum ok"><div class="v">${s.verified}</div><div class="k">${T("Fixes verified", "إصلاحات مُتحقَّقة")}</div></div>
+    ${scan ? ncaPanelHTML(scan.findings) : ""}`;
+}
+
+/* NCA ECC-2:2024 alignment overview for the current scan */
+function ncaPanelHTML(findings){
+  const rows = ncaSummary(findings), ok = rows.filter(r => r.status !== "open").length;
+  return `<div class="nca-panel">
+    <div class="nca-head"><b>🇸🇦 ${T("Alignment with NCA controls", "التوافق مع ضوابط الهيئة الوطنية للأمن السيبراني")} <span class="ltr">ECC-2:2024</span></b>
+      <span class="nca-score">${ok} / ${rows.length} ${T("controls with no open findings", "ضوابط بدون ملاحظات مفتوحة")}</span></div>
+    <div class="nca-grid">${rows.map(r => `<div class="nca-c ${r.status}" title="${esc(r.en)}">
+      <span class="ltr">${r.id}</span><small>${esc(T(r.en, r.ar))}</small>
+      <em>${r.status === "clear" ? "✓ " + T("no findings", "لا ملاحظات") : r.status === "fixed" ? "✓ " + T("all fixed and verified", "تم الإصلاح والتحقق") : "⚠ " + r.open + " " + T("open", "مفتوحة")}</em></div>`).join("")}</div>
+    <div class="note">${T("Indicative only: shows which controls the code findings relate to. It is not a compliance certificate.", "مؤشر استرشادي يوضّح الضوابط المرتبطة بثغرات الكود، وليس شهادة امتثال.")}</div>
+  </div>`;
 }
 
 function vChip(f){
@@ -202,8 +217,9 @@ function findingHTML(f, open){
       <span class="finding-meta">
         <span class="chip ${f.severity.toLowerCase()}">${sevLabel(f.severity)}</span>
         <span class="chip meta">${f.cwe}</span>
+        ${ncaFor(f.ruleId).slice(0, 1).map(c => `<span class="chip nca" title="${esc(NCA_DOC + " " + c.id + ": " + c.en)}">🇸🇦 NCA ${c.id}</span>`).join("")}
         <span class="chip line">${T("line", "سطر")} ${f.line}</span>
-        ${f.flow ? `<span class="chip flow">⇢ ${T("data flow", "تدفّق بيانات")}</span>` : ""}
+        ${f.flow ? `<span class="chip flow">⇢ ${f.flow.sourceFile ? T("cross-file flow", "تدفّق بين الملفات") : (f.flow.via || []).length ? T("cross-function flow", "تدفّق بين الدوال") : T("data flow", "تدفّق بيانات")}</span>` : ""}
         ${vChip(f)}
       </span>
     </button>
@@ -211,9 +227,11 @@ function findingHTML(f, open){
       ${f.file ? `<div class="file-path">${esc(f.file)}:${f.line}</div>` : ""}
       ${f.flow ? `
         <div class="flow-box">
-          <div class="label">${T("Data flow across lines", "تدفّق البيانات عبر الأسطر")}</div>
-          <div class="flow-step"><span class="chip line">${T("line", "سطر")} ${f.flow.sourceLine}</span><span>${T("untrusted input enters", "يدخل مدخل غير موثوق")}</span></div>
+          <div class="label">${f.flow.sourceFile ? T("Data flow across files", "تدفّق البيانات عبر الملفات") : (f.flow.via || []).length ? T("Data flow across functions", "تدفّق البيانات عبر الدوال") : T("Data flow across lines", "تدفّق البيانات عبر الأسطر")}</div>
+          <div class="flow-step"><span class="chip line">${f.flow.sourceFile ? `<span class="ltr">${esc(f.flow.sourceFile)}</span> · ` : ""}${T("line", "سطر")} ${f.flow.sourceLine}</span><span>${T("untrusted input enters", "يدخل مدخل غير موثوق")}</span></div>
           <div class="finding-code src">${esc(f.flow.sourceCode)}</div>
+          ${(f.flow.via || []).map(n => `<div class="flow-arrow">↓ ${T("passed into the function", "ينتقل إلى الدالة")} <span class="ltr">${esc(n)}()</span></div>`).join("")}
+          ${f.flow.sourceFile ? `<div class="flow-arrow">↓ ${T("crosses into the file", "ينتقل إلى الملف")} <span class="ltr">${esc(f.file || "")}</span></div>` : ""}
           <div class="flow-arrow">↓ <span class="ltr">${esc(f.flow.var)}</span></div>
           <div class="flow-step"><span class="chip line">${T("line", "سطر")} ${f.line}</span><span>${T("reaches a dangerous call", "يصل إلى استدعاء خطِر")}</span></div>
         </div>` : `<div class="code-label">${T("Vulnerable line", "السطر المصاب")}</div>`}
@@ -221,6 +239,7 @@ function findingHTML(f, open){
       <p class="why">${esc(T(f.why_en, f.why_ar))}</p>
       <button class="btn soft sm lesson-link" data-go="learn" data-ac="open" data-rule="${f.ruleId}">📘 ${T("Learn this vulnerability in the Academy", "تعلّم هذه الثغرة في الأكاديمية")}</button>
       ${attackHTML(f)}
+      ${ncaBoxHTML(f.ruleId)}
       <div class="box fix"><div class="label">${T("Suggested fix", "الإصلاح المقترح")}</div><p>${esc(T(f.fix_en, f.fix_ar))}</p></div>
       ${labHTML(f)}
       <div class="box proof">
@@ -362,7 +381,9 @@ async function runRepo(){
 function scanFiles(source, label, files, extra = {}){
   let findings = [], lines = 0;
   const codes = {};
-  files.forEach(f => { codes[f.path] = f.code; const r = scanCode(f.code, f.lang, f.path); findings = findings.concat(r.findings); lines += r.lineCount; });
+  files.forEach(f => { codes[f.path] = f.code; });
+  const pr = scanProject(files); findings = pr.findings; lines = pr.lineCount;
+  extra = { crossFile:pr.crossFile, crossFunction:pr.crossFunction, ...extra };
   state.filter.repo = { sev:"ALL", q:"" };
   state.scans.repo = buildScan(source, label, findings, lines, { files:files.length, codes, ...extra });
   $("repoResult").innerHTML = "";
@@ -581,6 +602,17 @@ async function renderDashboard(){
 
 /* ---------------- rules catalog ---------------- */
 let activeRule = RULES[0].id;
+/* Saudi NCA ECC-2:2024 alignment box (rule page + finding card) */
+function ncaBoxHTML(ruleId){
+  const list = ncaFor(ruleId);
+  if (!list.length) return "";
+  return `<div class="box nca-box">
+    <div class="label">🇸🇦 ${T("Saudi NCA controls (ECC-2:2024)", "ضوابط الهيئة الوطنية للأمن السيبراني (ECC-2:2024)")}</div>
+    ${list.map(c => `<p><b class="ltr">${c.id}</b> · ${esc(T(c.en, c.ar))}</p>`).join("")}
+    <p class="note">${T("Alignment reference only; it does not certify compliance. Arabic lines are explanatory translations.", "للإرشاد فقط ولا يُعد شهادة امتثال. والنص العربي ترجمة توضيحية للضابط.")}</p>
+  </div>`;
+}
+
 function renderRules(){
   const q = ($("ruleFilter").value || "").toLowerCase();
   const list = RULES.filter(r => !q || [r.en, r.ar, r.cwe, r.owasp, r.id].join(" ").toLowerCase().includes(q));
@@ -596,6 +628,7 @@ function renderRules(){
     <p class="why" style="margin-top:0">${esc(T(r.why_en, r.why_ar))}</p>
     <div class="box fix"><div class="label">${T("How CodeShield fixes it", "كيف يصلحها كودشيلد")}</div><p>${esc(T(r.fix_en, r.fix_ar))}</p></div>
     ${ruleExamplesHTML(r.id)}
+    ${ncaBoxHTML(r.id)}
     <p class="note ltr" style="margin-top:12px">${esc(r.owasp)}</p>`;
 }
 document.addEventListener("click", e => {
@@ -644,8 +677,8 @@ const TOUR = [
     target:() => $("codeInput") },
   { title:["Scan", "افحص"],
     text:() => { const s = state.scans.scan.summary;
-      return T(`${s.total} vulnerabilities found in under a second, ${s.HIGH} of them high severity. 23 rules check every line, and data-flow tracking follows untrusted input across lines. Nothing was sent to a server.`,
-               `اكتشف ${s.total} ثغرة في أقل من ثانية، منها ${s.HIGH} عالية الخطورة. ٢٣ قاعدة تفحص كل سطر، ومتتبّع البيانات يلاحق المدخل غير الموثوق عبر الأسطر. ولا شي انرسل لأي خادم.`); },
+      return T(`${s.total} vulnerabilities found in under a second, ${s.HIGH} of them high severity. 23 rules check every line, and data-flow tracking follows untrusted input across lines, functions and files. Nothing was sent to a server.`,
+               `اكتشف ${s.total} ثغرة في أقل من ثانية، منها ${s.HIGH} عالية الخطورة. ٢٣ قاعدة تفحص كل سطر، ومتتبّع البيانات يلاحق المدخل غير الموثوق عبر الأسطر والدوال والملفات. ولا شي انرسل لأي خادم.`); },
     run:() => runScan(), target:() => $("scanSummary") },
   { title:["Understand it", "افهم الثغرة"],
     text:() => T("SQL injection: user input is glued into a database query. Every finding shows its severity, its CWE number, the exact line, and why it is dangerous, in full Arabic.",
@@ -969,7 +1002,7 @@ $("welName").addEventListener("keydown", e => { if (e.key === "Enter") closeWelc
 
 $("statRules").textContent = RULES.length;
 $("statCwe").textContent = new Set(RULES.map(r => r.cwe)).size;
-setTheme(store.get("theme") || "dark");
+setTheme(store.get("theme2") || "light");
 academy = initAcademy({ $, T, esc, toast, askName:() => askName(false) });
 setLang(store.get("lang") || "ar");
 booth = initBooth({ T, esc, go });

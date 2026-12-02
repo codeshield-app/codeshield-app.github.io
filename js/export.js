@@ -1,5 +1,6 @@
 /* CodeShield — exports: fixed source files and SARIF 2.1.0. */
 import { RULES } from "./rules.js";
+import { NCA_MAP } from "./nca.js";
 
 /* Apply every VERIFIED fix to the original source. One fix per line;
    a fix may span several lines (e.g. a guard inserted above the call). */
@@ -37,14 +38,14 @@ export function buildSarif(scan, version){
       shortDescription:{ text:r.en }, fullDescription:{ text:r.why_en },
       help:{ text:r.fix_en, markdown:`**Fix:** ${r.fix_en}\n\n**Arabic:** ${r.fix_ar}` },
       defaultConfiguration:{ level:LEVEL[r.severity] },
-      properties:{ tags:["security", r.cwe, r.owasp.split(" — ")[0]], "security-severity":r.severity === "HIGH" ? "8.0" : r.severity === "MEDIUM" ? "5.5" : "3.0" }
+      properties:{ tags:["security", r.cwe, r.owasp.split(" — ")[0], ...(NCA_MAP[r.id] || []).map(id => "NCA-ECC-" + id)], "security-severity":r.severity === "HIGH" ? "8.0" : r.severity === "MEDIUM" ? "5.5" : "3.0" }
     };
   });
   return {
     $schema:"https://json.schemastore.org/sarif-2.1.0.json",
     version:"2.1.0",
     runs:[{
-      tool:{ driver:{ name:"CodeShield", version, informationUri:"https://codeshield-app.github.io", rules } },
+      tool:{ driver:{ name:"CodeShield", version, informationUri:"https://codeshield-sa.netlify.app", rules } },
       results:scan.findings.map(f => ({
         ruleId:f.ruleId, ruleIndex:used.indexOf(f.ruleId), level:LEVEL[f.severity],
         message:{ text:f.why_en + (f.flow ? ` (Untrusted data from line ${f.flow.sourceLine} via '${f.flow.var}'.)` : "") },

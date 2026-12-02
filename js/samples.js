@@ -31,6 +31,10 @@ def download():
 def hello():
     return render_template_string(request.args.get("name"))
 
+@app.route("/preview")
+def preview():
+    return fetch(request.args.get("url")).text
+
 @app.route("/go")
 def go():
     nxt = request.args.get("next")

@@ -30,9 +30,9 @@ export const SINKS = {
 };
 
 /* anything wrapped in one of these is no longer treated as raw input */
-const CLEAN = /\b(int|float|bool|parseInt|parseFloat|Number|Boolean|intval|floatval|abs|len|basename|secure_filename|htmlspecialchars|htmlentities|escape|escapeHtml|shlex\.quote|escapeshellarg|encodeURIComponent|uuid)\s*\(/;
+export const CLEAN = /\b(int|float|bool|parseInt|parseFloat|Number|Boolean|intval|floatval|abs|len|basename|secure_filename|htmlspecialchars|htmlentities|escape|escapeHtml|shlex\.quote|escapeshellarg|encodeURIComponent|uuid)\s*\(/;
 
-const varRe = (v, lang) => lang === "php" ? new RegExp("\\$" + v + "\\b") : new RegExp("(^|[^\\w$.])" + v.replace(/\$/g, "\\$") + "\\b");
+export const varRe = (v, lang) => lang === "php" ? new RegExp("\\$" + v + "\\b") : new RegExp("(^|[^\\w$.])" + v.replace(/\$/g, "\\$") + "\\b");
 
 function assignment(line, lang){
   let m;
@@ -49,17 +49,27 @@ function assignment(line, lang){
   return null;
 }
 
-/* Returns flow findings: { kind, line (1-based), raw, var, sourceLine } */
-export function taintScan(lines, lang, skip = new Set()){
-  const tainted = new Map();       // name -> line where it became tainted
+/* Returns flow findings: { kind, line (1-based), raw, var, sourceLine }.
+   opts (used by the cross-function analysis in interproc.js):
+     init     Map of names already tainted on entry (function parameters), value 0
+     sources  RegExp of calls whose result is untrusted (functions that return input)
+     cleaners RegExp of calls whose result is safe (project functions that sanitise)
+     onLine   (i, raw, isTainted) called before each line, to collect call sites
+     onReturn (i) called when a `return` hands back untrusted data */
+export function taintScan(lines, lang, skip = new Set(), opts = {}){
+  const tainted = new Map(opts.init || []);   // name -> line where it became tainted (0 = on entry)
+  const isSrc = s => USER_INPUT.test(s) || !!(opts.sources && opts.sources.test(s));
+  const isTainted = s => isSrc(s) || [...tainted.keys()].some(v => varRe(v, lang).test(s));
   const guarded = new Set();       // "name:KIND" pairs that passed a sanitiser check
   const out = [];
   lines.forEach((raw, i) => {
     if (!raw.trim() || COMMENT_LINE.test(raw) || raw.length > 2000) return;
+    if (opts.onLine) opts.onLine(i, raw, isTainted);
+    if (opts.onReturn){ const r = raw.match(/^\s*return\b(.*)$/); if (r && isTainted(r[1]) && !CLEAN.test(r[1]) && !(opts.cleaners && opts.cleaners.test(r[1]))) opts.onReturn(i); }
     const a = assignment(raw, lang);
     if (a){
-      const fromInput = USER_INPUT.test(a.rhs) || [...tainted.keys()].some(v => varRe(v, lang).test(a.rhs));
-      const cleaned = CLEAN.test(a.rhs);
+      const fromInput = isTainted(a.rhs);
+      const cleaned = CLEAN.test(a.rhs) || !!(opts.cleaners && opts.cleaners.test(a.rhs));
       a.names.forEach(n => {
         if (fromInput && !cleaned){
           tainted.set(n, tainted.get(n) || (i + 1));

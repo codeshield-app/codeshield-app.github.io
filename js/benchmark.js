@@ -3,7 +3,7 @@
      vuln:true  → the rule MUST report it (a miss is a false negative)
      vuln:false → safe code; the rule must NOT report it (a hit is a false positive)
    This is our own labelled test set, not an industry benchmark. */
-import { scanCode } from "./engine.js";
+import { scanCode, scanProject } from "./engine.js";
 
 const C = (rule, lang, vuln, code, flow = false) => ({ rule, lang, vuln, code, flow });
 
@@ -171,15 +171,36 @@ export const CASES = [
   C("XSS","php",true,`$name = $_GET['name'];\necho $name;`, true),
   C("XSS","javascript",true,`const q = req.query.q;\nres.send("<h1>" + q + "</h1>");`, true),
   C("XSS","php",false,`$name = htmlspecialchars($_GET['name']);\necho $name;`, true),
-  C("XSS","javascript",false,`const id = parseInt(req.query.id);\nres.send("Item " + id);`, true)
+  C("XSS","javascript",false,`const id = parseInt(req.query.id);\nres.send("Item " + id);`, true),
+  // ---------- across functions (v0.7) ----------
+  C("PATH","python",true,`def read_doc(name):\n    with open(name) as f:\n        return f.read()\n\n@app.route("/doc")\ndef doc():\n    return read_doc(request.args.get("f"))`, true),
+  C("PATH","python",false,`def read_doc(name):\n    with open(name) as f:\n        return f.read()\n\n@app.route("/about")\ndef about():\n    return read_doc("about.txt")`, true),
+  C("REDIRECT","python",true,`def get_target():\n    return request.args.get("next")\n\ndef go():\n    url = get_target()\n    return redirect(url)`, true),
+  C("REDIRECT","python",false,`def get_target():\n    return url_for("home")\n\ndef go():\n    url = get_target()\n    return redirect(url)`, true),
+  C("PATH","python",false,`def safe_name(n):\n    return os.path.basename(n)\n\ndef dl():\n    fname = safe_name(request.args["f"])\n    return send_file(fname)`, true),
+  C("SSRF","javascript",true,`function load(u) {\n  return fetch(u);\n}\napp.get("/p", (req, res) => {\n  const target = req.query.url;\n  load(target);\n});`, true),
+  C("SSRF","javascript",false,`function load(u) {\n  return fetch(u);\n}\napp.get("/p", (req, res) => {\n  load("https://api.example.com/data");\n});`, true),
+  C("XSS","php",true,`function show($msg) {\n  echo $msg;\n}\nshow($_GET['m']);`, true),
+  C("XSS","php",false,`function show($msg) {\n  echo $msg;\n}\nshow(htmlspecialchars($_GET['m']));`, true),
+  C("XSS","javascript",true,`const render = (el, html) => {\n  el.innerHTML = html;\n};\nconst q = req.query.q;\nrender(box, q);`, true),
+  C("XSS","javascript",false,`const render = (el, text) => {\n  el.textContent = text;\n};\nconst q = req.query.q;\nrender(box, q);`, true)
 ];
+
+/* multi-file cases: input enters in one file and reaches the dangerous call in another */
+const UTILS = { path:"utils/files.py", lang:"python", code:`def read_report(name):\n    path = "/data/" + name\n    with open(path) as f:\n        return f.read()` };
+export const PROJECT_CASES = [
+  { rule:"PATH", vuln:true, flow:true, files:[UTILS, { path:"app.py", lang:"python", code:`from utils.files import read_report\n\ndef report():\n    n = request.args.get("name")\n    return read_report(n)` }] },
+  { rule:"PATH", vuln:false, flow:true, files:[UTILS, { path:"app.py", lang:"python", code:`from utils.files import read_report\n\ndef report():\n    return read_report("summary.txt")` }] },
+  { rule:"SSRF", vuln:true, flow:true, files:[{ path:"lib/net.js", lang:"javascript", code:`function getJSON(url) {\n  return fetch(url).then(r => r.json());\n}\nmodule.exports = { getJSON };` }, { path:"server.js", lang:"javascript", code:`const { getJSON } = require("./lib/net");\napp.get("/proxy", (req, res) => {\n  const target = req.query.target;\n  getJSON(target).then(d => res.json(d));\n});` }] },
+  { rule:"SSRF", vuln:false, flow:true, files:[{ path:"lib/net.js", lang:"javascript", code:`function getJSON(url) {\n  return fetch(url).then(r => r.json());\n}\nmodule.exports = { getJSON };` }, { path:"server.js", lang:"javascript", code:`const { getJSON } = require("./lib/net");\napp.get("/rates", (req, res) => {\n  getJSON("https://api.example.com/rates").then(d => res.json(d));\n});` }] }
+].map(c => ({ ...c, lang:c.files[c.files.length - 1].lang, code:c.files.map(f => "// " + f.path + "\n" + f.code).join("\n\n") }));
 
 export function runBenchmark(){
   const per = {};
   const misses = [];
   let tp = 0, fn = 0, fp = 0, tn = 0, flowTotal = 0, flowOk = 0;
-  for (const c of CASES){
-    const res = scanCode(c.code, c.lang);
+  for (const c of [...CASES, ...PROJECT_CASES]){
+    const res = c.files ? scanProject(c.files) : scanCode(c.code, c.lang);
     const hit = res.findings.some(f => f.ruleId === c.rule);
     const p = per[c.rule] = per[c.rule] || { tp:0, fn:0, fp:0, tn:0 };
     if (c.vuln && hit){ tp++; p.tp++; }
@@ -190,7 +211,7 @@ export function runBenchmark(){
   }
   const pos = tp + fn, neg = fp + tn;
   return {
-    total:CASES.length, positives:pos, negatives:neg, tp, fn, fp, tn,
+    total:CASES.length + PROJECT_CASES.length, positives:pos, negatives:neg, tp, fn, fp, tn,
     detection:pos ? tp / pos : 0,            // recall
     falsePositiveRate:neg ? fp / neg : 0,
     precision:tp + fp ? tp / (tp + fp) : 0,
