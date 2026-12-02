@@ -31,12 +31,25 @@ const keepSt = () => { try { localStorage.setItem(SKEY, JSON.stringify(st)); } c
 const lastCode = () => { try { return localStorage.getItem(LKEY) || ""; } catch (e) { return ""; } };
 const scale = (name, label, val) => `<div class="pl-scale"><div class="pl-q">${label}</div><div class="pl-dots">${[1, 2, 3, 4, 5].map(n => `<button class="pl-dot ${val === n ? "on" : ""}" data-pl="${name}" data-v="${n}">${n}</button>`).join("")}</div><div class="pl-ends"><span>ضعيفة جدًا</span><span>ممتازة</span></div></div>`;
 
+/* the three learning tasks, shown as a checklist on the card and in the floating bar */
+const TASKS = [["videos", "🎬", "الدروس المرئية", "شاهد/ي درسين"], ["hunt", "🎯", "صيد الثغرات", "جولة مستوى مبتدئ"], ["scanner", "🔍", "الفاحص المباشر", "افحص/ي المثال وافتح/ي ثغرة"]];
+const seen = t => (st.seen || []).includes(t);
+const taskBtn = ([t, ic, l, hint], cls, withHint) => `<button class="${cls} ${seen(t) ? "seen" : ""}" data-pl="task" data-t="${t}" data-go="${t === "scanner" ? "scanner" : "learn"}"${t === "scanner" ? "" : ` data-actab="${t}"`}><b>${seen(t) ? "✓" : ic} ${l}</b>${withHint ? `<small>${hint}</small>` : ""}</button>`;
+function stepper(cur){
+  const steps = [["pre", "اختبار قبل"], ["learn", "وقت التعلّم"], ["post", "اختبار بعد"]], idx = steps.findIndex(x => x[0] === cur);
+  return `<div class="pl-stepper">${steps.map(([k, l], i) => {
+    const done = i < idx, back = cur === "post" && k === "learn", tag = back ? "button" : "div";
+    return `${i ? `<span class="pl-line ${i <= idx ? "on" : ""}"></span>` : ""}<${tag} ${back ? `data-pl="toLearn" title="رجوع لوقت التعلّم"` : ""} class="pl-st ${done ? "done" : ""} ${i === idx ? "cur" : ""}"><i>${done ? "✓" : (i + 1).toLocaleString("ar-SA")}</i><span>${l}</span></${tag}>`;
+  }).join("")}</div>`;
+}
+
 function testHTML(phase, esc){
   const ans = st[phase] || (st[phase] = Array(N).fill(-1));
   const conf = phase === "pre" ? "cPre" : "cPost";
   const done = ans.every(a => a >= 0) && st[conf];
   return `<div class="card pl-card">
     <div class="pl-top"><b>${phase === "pre" ? "١ · الاختبار القبلي" : "٣ · الاختبار البعدي"}</b><span class="row" style="gap:8px;align-items:center"><span class="note">${ans.filter(a => a >= 0).length} / ${N}</span><button class="btn sm" data-pl="back">إلغاء</button></span></div>
+    ${stepper(phase)}
     ${QUESTIONS.map((Q, i) => `<div class="pl-item"><div class="pl-q">${i + 1}. ${esc(Q.q)}</div>
       ${typeof Q.code === "string" ? `<div class="finding-code ltr">${esc(Q.code)}</div>` : ""}
       <div class="pl-opts">${order(i, phase).map(k => `<button class="pl-opt ${ans[i] === k ? "on" : ""} ${Q.code === true ? "ltr mono" : ""}" data-pl="ans" data-ph="${phase}" data-i="${i}" data-k="${k}">${esc(Q.o[k])}</button>`).join("")}</div></div>`).join("")}
@@ -101,9 +114,10 @@ export function pilotHTML(T, esc){
   if (st.view === "results") return resultsHTML(esc);
   if (st.view === "learn") return `<div class="card pl-card">
     <div class="pl-top"><b>٢ · وقت التعلّم (حوالي ١٠ دقائق)</b></div>
-    <ol class="pl-steps"><li>شاهدي درسين من <b>الدروس المرئية</b> 🎬</li><li>العبي جولة من <b>صيد الثغرات</b> 🎯 (مستوى مبتدئ)</li><li>افحصي المثال في <b>الفاحص المباشر</b>، وافتحي ثغرة واحدة واقرئي شرحها وإصلاحها</li></ol>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn soft sm" data-actab="videos">🎬 الدروس المرئية</button><button class="btn soft sm" data-actab="hunt">🎯 صيد الثغرات</button><button class="btn soft sm" data-go="scanner">الفاحص المباشر</button></div>
-    <p class="note" style="margin-top:10px">تقدّمك في التجربة محفوظ. ارجعي لتبويب «التجربة الميدانية» إذا خلصتِ.</p>
+    ${stepper("learn")}
+    <p>سوّ/ي هالمهام الثلاث بأي ترتيب. وبيظهر لك تحت شريط أخضر ترجع/ين منه لهنا من أي مكان في الموقع.</p>
+    <div class="pl-tasks">${TASKS.map(t => taskBtn(t, "pl-task", true)).join("")}</div>
+    <p class="note">${(st.seen || []).length.toLocaleString("ar-SA")} من ٣ مهام · تقدّمك محفوظ</p>
     <button class="btn primary" data-pl="toPost" style="margin-top:8px">خلصت التعلّم: ابدئي الاختبار البعدي ←</button>
   </div>`;
   if (st.view === "done"){ const p = st.last; return `<div class="card pl-card pl-done">
@@ -124,15 +138,21 @@ export function pilotHTML(T, esc){
 export function initPilot(rerender, toast){
   /* floating "back to the study" button: the learning step sends people to other tabs and
      screens, and without it they couldn't find their way back to the post-test */
-  const fab = document.createElement("button");
-  fab.type = "button"; fab.dataset.go = "learn"; fab.dataset.pl = "resume";
-  fab.textContent = "🧪 رجوع للتجربة الميدانية ←";
-  fab.style.cssText = "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:none;white-space:nowrap;max-width:calc(100% - 32px);background:#1B8354;color:#fff;border:0;border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer";
-  document.body.appendChild(fab);
-  const sync = () => { fab.style.display = ["pre", "learn", "post"].includes(st.view) && !document.querySelector(".screen.active .pl-card") ? "block" : "none"; };
+  const bar = document.createElement("div");
+  bar.className = "pl-bar"; bar.setAttribute("role", "navigation"); bar.setAttribute("aria-label", "التجربة الميدانية");
+  document.body.appendChild(bar);
+  const sync = () => {
+    const on = ["pre", "learn", "post"].includes(st.view) && !document.querySelector(".screen.active .pl-card");
+    if (!on){ bar.style.display = "none"; return; }
+    bar.innerHTML = st.view === "learn"
+      ? `<div class="pl-bar-h">🧪 التجربة الميدانية · الخطوة ٢ من ٣ · ${(st.seen || []).length.toLocaleString("ar-SA")} من ٣ مهام</div><div class="pl-bar-t">${TASKS.map(t => taskBtn(t, "pl-chip", false)).join("")}</div><button class="pl-bar-go" data-pl="toPost" data-go="learn" data-actab="pilot">خلصت: ابدأ الاختبار البعدي ←</button>`
+      : `<button class="pl-bar-go" data-pl="resume" data-go="learn" data-actab="pilot">🧪 رجوع للاختبار (الخطوة ${st.view === "pre" ? "١" : "٣"} من ٣) ←</button>`;
+    bar.style.display = "flex";
+  };
   document.addEventListener("click", () => setTimeout(sync, 150));
   addEventListener("popstate", () => setTimeout(sync, 150));
   setTimeout(sync, 600);
+  const toCard = () => setTimeout(() => { const c = document.querySelector(".screen.active .pl-card"); if (c) c.scrollIntoView({ block:"start" }); sync(); }, 120);
 
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-pl]"); if (!b) return;
@@ -140,8 +160,9 @@ export function initPilot(rerender, toast){
     if (a === "start" || a === "again"){ st = { view:"pre" }; }
     else if (a === "ans"){ st[b.dataset.ph][+b.dataset.i] = +b.dataset.k; }
     else if (["cPre", "cPost", "use", "ar"].includes(a)){ st[a] = v; }
-    else if (a === "toLearn") st.view = "learn";
-    else if (a === "toPost") st.view = "post";
+    else if (a === "toLearn"){ st.view = "learn"; toCard(); }
+    else if (a === "toPost"){ st.view = "post"; toCard(); }
+    else if (a === "task"){ st.seen = [...new Set([...(st.seen || []), b.dataset.t])]; keepSt(); setTimeout(() => { sync(); const el = b.dataset.t === "scanner" ? document.querySelector(".screen.active") : document.getElementById("acadBody"); if (el) el.scrollIntoView({ block:"start", behavior:"instant" }); }, 250); return; }
     else if (a === "finish"){
       const p = { pre:score(st.pre), post:score(st.post), cPre:st.cPre, cPost:st.cPost, use:st.use, ar:st.ar, src:"local", at:new Date().toISOString().slice(0, 10) };
       const d = load(); d.people.push(p); save(d); st = { view:"done", last:p };

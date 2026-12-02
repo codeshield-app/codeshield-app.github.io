@@ -71,6 +71,27 @@ function show(T){
 function updateBtn(T){ const b = document.getElementById("vlPlay"); if (b) b.textContent = player && player.playing ? "⏸" : "▶"; }
 function stop(){ if (player){ clearTimeout(player.timer); window.speechSynthesis && speechSynthesis.cancel(); } player = null; }
 
+/* hand-picked explainers by other creators on YouTube (links only, verified to exist);
+   they need internet, so they open in a new tab and the offline lessons above stay primary */
+export const YT = [
+  { id:"Bd8xANF5hjg", ar:true,  t:"شرح ثغرة الحقن SQL Injection للمبرمجين", by:"theadvphp", tag:"SQL" },
+  { id:"tMkS_o_iXOc", ar:true,  t:"شرح ثغرة SQL Injection بالتفصيل للمبتدئين", by:"GenTiL Security", tag:"SQL" },
+  { id:"biyvUvtG4fk", ar:true,  t:"ثغرة XSS: شرح وأمثلة آمنة وطرق الحماية", by:"professional computer", tag:"XSS" },
+  { id:"z_3VcU_FEI4", ar:true,  t:"أهم ١٠ مخاطر أمنية في تطبيقات الويب (OWASP Top 10)", by:"Sudanese Developers Association", tag:"OWASP" },
+  { id:"Z3gDVZuCI3s", ar:true,  t:"ما هي قائمة OWASP Top 10؟", by:"محمد مصلح", tag:"OWASP" },
+  { id:"ciNHn38EyRc", ar:false, t:"Running an SQL Injection Attack", by:"Computerphile", tag:"SQL" },
+  { id:"L5l9lSnNMxg", ar:false, t:"Cracking Websites with Cross Site Scripting", by:"Computerphile", tag:"XSS" },
+  { id:"8ZtInClXe1Q", ar:false, t:"How NOT to Store Passwords!", by:"Computerphile", tag:"كلمات المرور" },
+  { id:"4YOpILi9Oxs", ar:false, t:"7 Security risks you should never take as a developer", by:"Fireship", tag:"عام" }
+];
+const ytHTML = (T, esc) => `<div class="yt-sec">
+  <h3 class="yt-h">▶️ ${T("Learn more on YouTube", "تعلّم أكثر من يوتيوب")}</h3>
+  <p class="note">${T("Explainers by other developers and educators, picked to match the lessons above. They need internet and open on YouTube.", "شروحات من مبرمجين وصنّاع محتوى آخرين، اخترناها لتكمّل الدروس فوق. تحتاج إنترنت وتفتح في يوتيوب.")}</p>
+  <div class="yt-grid">${YT.map(v => `<a class="card yt-card" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer">
+    <span class="yt-play">▶</span><span class="yt-meta"><b ${v.ar ? "" : `dir="ltr"`}>${esc(v.t)}</b><small><span class="yt-tag">${esc(v.tag)}</span> ${v.ar ? "عربي" : "English"} · ${esc(v.by)}</small></span></a>`).join("")}</div>
+  <p class="note" style="margin-top:8px">${T("All rights belong to their creators. CodeShield isn't affiliated with these channels.", "الحقوق محفوظة لأصحابها، وكودشيلد غير مرتبط بهذه القنوات.")}</p>
+</div>`;
+
 export function videosHTML(T, esc){
   if (player) return playerHTML(T, esc);
   return `<div class="vl-grid">${VIDEOS.map(v => `
@@ -78,7 +99,7 @@ export function videosHTML(T, esc){
       <div class="vl-thumb"><span>${v.icon}</span><i>▶</i></div>
       <div class="vl-meta"><b>${esc(T(v.title_en, v.title_ar))}</b><small>${v.scenes.length} ${T("scenes", "مشاهد")} · 🇸🇦 NCA ${v.nca}</small></div>
     </button>`).join("")}</div>
-    <p class="note" style="margin-top:12px">${T("Animated lessons with Arabic captions. Narration uses your device's Arabic voice when available, and everything works offline.", "دروس متحركة بشرح عربي مكتوب، وبصوت عربي إذا كان متوفرًا في جهازك، وتشتغل بدون إنترنت.")}</p>`;
+    <p class="note" style="margin-top:12px">${T("Animated lessons with Arabic captions. Narration uses your device's Arabic voice when available, and everything works offline.", "دروس متحركة بشرح عربي مكتوب، وبصوت عربي إذا كان متوفرًا في جهازك، وتشتغل بدون إنترنت.")}</p>${ytHTML(T, esc)}`;
 }
 
 function playerHTML(T, esc){
