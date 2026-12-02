@@ -23,7 +23,12 @@ const N = QUESTIONS.length;
 /* deterministic shuffle so the option order differs between questions but not between reloads */
 const order = (i, phase) => { const a = [0, 1, 2]; let s = (i + 1) * (phase === "post" ? 7 : 3); for (let k = a.length - 1; k > 0; k--){ s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
 
-let st = { view:"intro" };        // intro | pre | learn | post | done | results
+/* progress is kept in localStorage so a reload (e.g. a phone switching apps to send the
+   result code) doesn't lose the answers or the final code */
+const SKEY = "codeshield-pilot-state", LKEY = "codeshield-pilot-last";
+let st = (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || { view:"intro" }; } catch (e) { return { view:"intro" }; } })(); // intro | pre | learn | post | done | results
+const keepSt = () => { try { localStorage.setItem(SKEY, JSON.stringify(st)); } catch (e) {} };
+const lastCode = () => { try { return localStorage.getItem(LKEY) || ""; } catch (e) { return ""; } };
 const scale = (name, label, val) => `<div class="pl-scale"><div class="pl-q">${label}</div><div class="pl-dots">${[1, 2, 3, 4, 5].map(n => `<button class="pl-dot ${val === n ? "on" : ""}" data-pl="${name}" data-v="${n}">${n}</button>`).join("")}</div><div class="pl-ends"><span>ضعيفة جدًا</span><span>ممتازة</span></div></div>`;
 
 function testHTML(phase, esc){
@@ -112,6 +117,7 @@ export function pilotHTML(T, esc){
     <p>نقيس هل كودشيلد يساعد فعلًا على فهم الأمن السيبراني: اختبار قصير من ${N.toLocaleString("ar-SA")} أسئلة، ثم ١٠ دقائق تعلّم في الأكاديمية، ثم نفس الاختبار مرة ثانية.</p>
     <ul class="pl-steps"><li>مدة المشاركة: حوالي ١٥ دقيقة</li><li>مجهولة الهوية، بدون اسم أو حساب</li><li>الإجابات تبقى في هذا الجهاز فقط</li></ul>
     <button class="btn primary" data-pl="start">ابدأ المشاركة ←</button>
+    ${lastCode() ? `<p class="note" style="margin-top:12px">شاركت قبل؟ رمز نتيجتك الأخيرة:</p><div class="pl-code ltr">${esc(lastCode())}</div>` : ""}
   </div>`;
 }
 
@@ -127,6 +133,7 @@ export function initPilot(rerender, toast){
     else if (a === "finish"){
       const p = { pre:score(st.pre), post:score(st.post), cPre:st.cPre, cPost:st.cPost, use:st.use, ar:st.ar, src:"local", at:new Date().toISOString().slice(0, 10) };
       const d = load(); d.people.push(p); save(d); st = { view:"done", last:p };
+      try { localStorage.setItem(LKEY, codeOf(p)); } catch (e) {}
     }
     else if (a === "results") st.view = "results";
     else if (a === "back") st = { view:"intro" };
@@ -144,6 +151,7 @@ export function initPilot(rerender, toast){
     }
     else if (a === "clear"){ if (!confirm("حذف كل نتائج التجربة من هذا الجهاز؟ لا يمكن التراجع.")) return; save({ people:[] }); }
     else return;
+    keepSt();
     const keep = window.scrollY; rerender(); if (a === "ans" || ["cPre", "cPost", "use", "ar"].includes(a)) window.scrollTo(0, keep);
   });
 }
