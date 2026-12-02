@@ -1007,6 +1007,8 @@ academy = initAcademy({ $, T, esc, toast, askName:() => askName(false) });
 setLang(store.get("lang") || "ar");
 booth = initBooth({ T, esc, go });
 if (location.hash === "#booth"){ go("home", false); booth.open(); }
+else if (/^#lesson=[A-Z]+$/.test(location.hash)){ const id = location.hash.slice(8); go("learn", false); setTimeout(() => { const t = document.querySelector("[data-actab=lessons]"); if (t) t.click(); setTimeout(() => { const b = document.querySelector(`[data-ac=open][data-rule="${id}"]`); if (b) b.click(); }, 60); }, 60); }
+else if (location.hash === "#pilot"){ go("learn", false); setTimeout(() => { const t = document.querySelector("[data-actab=pilot]"); if (t) t.click(); }, 60); }
 else if (location.hash === "#demo") demo(); else if (!openShared()) go(location.hash.slice(1) || "home", false);
 
 loadProgress().then(async () => {

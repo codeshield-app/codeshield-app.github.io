@@ -35,7 +35,7 @@ function testHTML(phase, esc){
     ${QUESTIONS.map((Q, i) => `<div class="pl-item"><div class="pl-q">${i + 1}. ${esc(Q.q)}</div>
       ${typeof Q.code === "string" ? `<div class="finding-code ltr">${esc(Q.code)}</div>` : ""}
       <div class="pl-opts">${order(i, phase).map(k => `<button class="pl-opt ${ans[i] === k ? "on" : ""} ${Q.code === true ? "ltr mono" : ""}" data-pl="ans" data-ph="${phase}" data-i="${i}" data-k="${k}">${esc(Q.o[k])}</button>`).join("")}</div></div>`).join("")}
-    ${scale(conf, "كم تقيّمين قدرتك على اكتشاف ثغرة أمنية في كود؟", st[conf])}
+    ${scale(conf, "كم تقيّم/ين قدرتك على اكتشاف ثغرة أمنية في كود؟", st[conf])}
     ${phase === "post" ? scale("use", "كم كان كودشيلد مفيدًا لك؟", st.use) + `<div class="pl-scale"><div class="pl-q">هل ساعدك الشرح بالعربي على الفهم؟</div><div class="pl-dots">${[["1", "نعم"], ["0", "لا"]].map(([v, l]) => `<button class="pl-dot wide ${st.ar === +v ? "on" : ""}" data-pl="ar" data-v="${v}">${l}</button>`).join("")}</div></div>` : ""}
     <button class="btn primary" data-pl="${phase === "pre" ? "toLearn" : "finish"}" ${done && (phase === "pre" || (st.use && st.ar !== undefined)) ? "" : "disabled"}>${phase === "pre" ? "التالي: وقت التعلّم ←" : "إنهاء وعرض النتيجة"}</button>
   </div>`;
@@ -74,10 +74,10 @@ function resultsHTML(esc){
     ${s.n ? `<div class="pl-kpis">
       <div><b>${s.n.toLocaleString("ar-SA")}</b><small>مشاركة</small></div>
       <div><b>${f1(s.pre)} ← ${f1(s.post)}</b><small>متوسط الدرجة من ${N}</small></div>
-      <div><b>${pct(s.improved)}</b><small>تحسّنت درجتهن</small></div>
+      <div><b>${pct(s.improved)}</b><small>تحسّنت درجتهم</small></div>
       <div><b>${f1(s.cPre)} ← ${f1(s.cPost)}</b><small>الثقة من ٥</small></div>
       <div><b>${f1(s.use)} / ٥</b><small>مدى الفائدة</small></div>
-      <div><b>${pct(s.ar)}</b><small>الشرح العربي ساعدهن</small></div>
+      <div><b>${pct(s.ar)}</b><small>الشرح العربي ساعدهم</small></div>
     </div>${chart(s)}
     <table class="pl-table"><tr><th>#</th><th>قبل</th><th>بعد</th><th>الثقة</th><th>الفائدة</th><th>المصدر</th></tr>
       ${d.people.map((p, i) => `<tr><td>${i + 1}</td><td>${p.pre}</td><td>${p.post}</td><td>${p.cPre} ← ${p.cPost}</td><td>${p.use}</td><td>${p.src === "code" ? "رمز" : "هذا الجهاز"}</td></tr>`).join("")}</table>`
@@ -104,14 +104,14 @@ export function pilotHTML(T, esc){
   if (st.view === "done"){ const p = st.last; return `<div class="card pl-card pl-done">
     <div class="pl-big">🎉</div><h3>شكرًا لمشاركتك!</h3>
     <div class="pl-kpis"><div><b>${p.pre} / ${N}</b><small>قبل</small></div><div><b>${p.post} / ${N}</b><small>بعد</small></div><div><b>${p.post - p.pre >= 0 ? "+" : ""}${p.post - p.pre}</b><small>التحسّن</small></div></div>
-    <p>إذا كنتِ تشاركين من جوالك، أرسلي هذا الرمز للباحثة:</p><div class="pl-code ltr">${codeOf(p)}</div>
+    <p>إذا كنت تشارك/ين من جهازك، أرسل/ي هذا الرمز للباحثة (تعليق في المنشور أو رسالة):</p><div class="pl-code ltr">${codeOf(p)}</div>
     <button class="btn primary" data-pl="again">مشاركة جديدة</button>
   </div>`; }
   return `<div class="card pl-card">
     <div class="pl-top"><b>🧪 التجربة الميدانية</b><button class="btn sm" data-pl="results">📊 النتائج</button></div>
     <p>نقيس هل كودشيلد يساعد فعلًا على فهم الأمن السيبراني: اختبار قصير من ${N.toLocaleString("ar-SA")} أسئلة، ثم ١٠ دقائق تعلّم في الأكاديمية، ثم نفس الاختبار مرة ثانية.</p>
     <ul class="pl-steps"><li>مدة المشاركة: حوالي ١٥ دقيقة</li><li>مجهولة الهوية، بدون اسم أو حساب</li><li>الإجابات تبقى في هذا الجهاز فقط</li></ul>
-    <button class="btn primary" data-pl="start">ابدئي المشاركة ←</button>
+    <button class="btn primary" data-pl="start">ابدأ المشاركة ←</button>
   </div>`;
 }
 
