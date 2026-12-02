@@ -122,6 +122,18 @@ export function pilotHTML(T, esc){
 }
 
 export function initPilot(rerender, toast){
+  /* floating "back to the study" button: the learning step sends people to other tabs and
+     screens, and without it they couldn't find their way back to the post-test */
+  const fab = document.createElement("button");
+  fab.type = "button"; fab.dataset.go = "learn"; fab.dataset.pl = "resume";
+  fab.textContent = "🧪 رجوع للتجربة الميدانية ←";
+  fab.style.cssText = "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:none;white-space:nowrap;max-width:calc(100% - 32px);background:#1B8354;color:#fff;border:0;border-radius:999px;padding:12px 20px;font:inherit;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer";
+  document.body.appendChild(fab);
+  const sync = () => { fab.style.display = ["pre", "learn", "post"].includes(st.view) && !document.querySelector(".screen.active .pl-card") ? "block" : "none"; };
+  document.addEventListener("click", () => setTimeout(sync, 150));
+  addEventListener("popstate", () => setTimeout(sync, 150));
+  setTimeout(sync, 600);
+
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-pl]"); if (!b) return;
     const a = b.dataset.pl, v = +b.dataset.v;
@@ -134,6 +146,11 @@ export function initPilot(rerender, toast){
       const p = { pre:score(st.pre), post:score(st.post), cPre:st.cPre, cPost:st.cPost, use:st.use, ar:st.ar, src:"local", at:new Date().toISOString().slice(0, 10) };
       const d = load(); d.people.push(p); save(d); st = { view:"done", last:p };
       try { localStorage.setItem(LKEY, codeOf(p)); } catch (e) {}
+    }
+    else if (a === "resume"){
+      setTimeout(() => { const t = document.querySelector("[data-actab=pilot]"); if (t) t.click();
+        setTimeout(() => { const c = document.querySelector(".screen.active .pl-card"); if (c) c.scrollIntoView({ block:"start" }); sync(); }, 80); }, 80);
+      return;
     }
     else if (a === "results") st.view = "results";
     else if (a === "back") st = { view:"intro" };
