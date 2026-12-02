@@ -57,7 +57,7 @@ export function buildReportHTML(scan, lang){
   <div class="k"><b style="color:#1f9d6b">${s.verified}</b>${T("Fixes verified", "إصلاحات مُتحقَّقة")}</div>
 </div>
 <div style="color:#55627a">${T("Scanned", "تم فحص")} ${scan.lines} ${T("lines", "سطر")}${scan.files > 1 ? ` · ${scan.files} ${T("files", "ملف")}` : ""} · ${T("engine", "المحرك")} v${scan.engine}</div>
-<h2>🇸🇦 ${T("Alignment with NCA Essential Cybersecurity Controls (ECC-2:2024)", "التوافق مع الضوابط الأساسية للأمن السيبراني (ECC-2:2024)")}</h2>
+<h2>${T("Alignment with NCA Essential Cybersecurity Controls (ECC-2:2024)", "التوافق مع الضوابط الأساسية للأمن السيبراني (ECC-2:2024)")}</h2>
 <table class="nca"><tr><th>${T("Control", "الضابط")}</th><th>${T("Requirement", "المتطلب")}</th><th>${T("Rules", "القواعد")}</th><th>${T("Findings", "الثغرات")}</th><th>${T("Status", "الحالة")}</th></tr>${ncaRows}</table>
 <div style="color:#55627a;font-size:10.5px">${nca.filter(r => r.status !== "open").length} / ${nca.length} ${T("controls with no open findings", "ضوابط بدون ملاحظات مفتوحة")}</div>
 <h2>${T("Findings", "الثغرات")}</h2>

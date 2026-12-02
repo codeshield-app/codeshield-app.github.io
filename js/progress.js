@@ -1,3 +1,4 @@
+import { tile } from "./icons.js";
 /* CodeShield — learning progress: XP, shield levels, daily goal, streak and badges.
    Stored in the local IndexedDB "kv" store. No account, nothing leaves the browser. */
 import { kv } from "./db.js";
@@ -6,29 +7,29 @@ export const DAILY_GOAL = 100;  // XP per day
 
 /* shield tiers — gender-neutral, object-based titles */
 export const LEVELS = [
-  { xp:0,    en:"Starter shield",  ar:"درع مبتدئ",  ic:"🛡️" },
-  { xp:150,  en:"Bronze shield",   ar:"درع برونزي", ic:"🥉" },
-  { xp:400,  en:"Silver shield",   ar:"درع فضي",    ic:"🥈" },
-  { xp:900,  en:"Gold shield",     ar:"درع ذهبي",   ic:"🥇" },
-  { xp:1800, en:"Diamond shield",  ar:"درع ماسي",   ic:"💎" },
-  { xp:3500, en:"Legendary shield",ar:"درع أسطوري", ic:"👑" }
+  { xp:0,    en:"Starter shield",  ar:"درع مبتدئ",  ic:tile("shield", "navy") },
+  { xp:150,  en:"Bronze shield",   ar:"درع برونزي", ic:tile("shield", "bronze") },
+  { xp:400,  en:"Silver shield",   ar:"درع فضي",    ic:tile("shield", "silver") },
+  { xp:900,  en:"Gold shield",     ar:"درع ذهبي",   ic:tile("shield", "gold") },
+  { xp:1800, en:"Diamond shield",  ar:"درع ماسي",   ic:tile("gem", "teal") },
+  { xp:3500, en:"Legendary shield",ar:"درع أسطوري", ic:tile("crown", "purple") }
 ];
 
 export const BADGES = [
-  { id:"first_scan",    ic:"🔍", en:"First scan",          ar:"أول فحص",            d_en:"Run your first scan.",                          d_ar:"شغّل أول فحص." },
-  { id:"first_verify",  ic:"✅", en:"First proven fix",    ar:"أول إصلاح مُثبت",     d_en:"Verify a fix in the Proof Lab.",                d_ar:"تحقّق من إصلاح في مختبر الإثبات." },
-  { id:"verify_10",     ic:"🛠️", en:"Ten proven fixes",    ar:"عشرة إصلاحات",        d_en:"Verify 10 fixes.",                              d_ar:"تحقّق من ١٠ إصلاحات." },
-  { id:"project_scan",  ic:"📦", en:"Project scanner",     ar:"فاحص مشاريع",         d_en:"Scan a GitHub repository or a folder.",         d_ar:"افحص مستودع GitHub أو مجلدًا." },
-  { id:"first_hunt",    ic:"🎯", en:"First catch",         ar:"أول صيدة",            d_en:"Find a flaw in Vulnerability Hunt.",            d_ar:"اكتشف ثغرة في «صيد الثغرات»." },
-  { id:"perfect_round", ic:"💯", en:"Perfect round",       ar:"جولة كاملة",          d_en:"Answer every question of a round correctly.",   d_ar:"أجب عن كل أسئلة جولة إجابة صحيحة." },
-  { id:"sqli_hunter",   ic:"💉", en:"SQL injection hunter",ar:"صائد حقن SQL",        d_en:"Catch 5 SQL injections in the game.",           d_ar:"اصطد ٥ ثغرات حقن SQL في اللعبة." },
-  { id:"xss_hunter",    ic:"🕸️", en:"XSS hunter",          ar:"صائد XSS",            d_en:"Catch 5 XSS flaws in the game.",                d_ar:"اصطد ٥ ثغرات XSS في اللعبة." },
-  { id:"flow_tracker",  ic:"⇢",  en:"Data-flow tracker",   ar:"متتبّع البيانات",      d_en:"Solve 3 multi-line (data-flow) challenges.",    d_ar:"حُلّ ٣ تحديات متعددة الأسطر." },
-  { id:"lessons_5",     ic:"📚", en:"Keen learner",        ar:"طالب علم",            d_en:"Complete 5 lessons.",                           d_ar:"أكمل ٥ دروس." },
-  { id:"lessons_all",   ic:"🎓", en:"Academy graduate",    ar:"خرّيج الأكاديمية",     d_en:"Complete every lesson.",                        d_ar:"أكمل كل الدروس." },
-  { id:"streak_3",      ic:"🔥", en:"3-day streak",        ar:"٣ أيام متواصلة",      d_en:"Learn on 3 days in a row.",                     d_ar:"تعلّم ٣ أيام متتالية." },
-  { id:"streak_7",      ic:"🌟", en:"7-day streak",        ar:"أسبوع متواصل",        d_en:"Learn on 7 days in a row.",                     d_ar:"تعلّم ٧ أيام متتالية." },
-  { id:"gold",          ic:"🥇", en:"Gold shield",         ar:"الدرع الذهبي",        d_en:"Reach 900 XP.", d_ar:"اجمع ٩٠٠ نقطة." }
+  { id:"first_scan",    ic:tile("search", "navy"), en:"First scan",          ar:"أول فحص",            d_en:"Run your first scan.",                          d_ar:"شغّل أول فحص." },
+  { id:"first_verify",  ic:tile("shieldok", "green"), en:"First proven fix",    ar:"أول إصلاح مُثبت",     d_en:"Verify a fix in the Proof Lab.",                d_ar:"تحقّق من إصلاح في مختبر الإثبات." },
+  { id:"verify_10",     ic:tile("wrench", "navy"), en:"Ten proven fixes",    ar:"عشرة إصلاحات",        d_en:"Verify 10 fixes.",                              d_ar:"تحقّق من ١٠ إصلاحات." },
+  { id:"project_scan",  ic:tile("box", "navy"), en:"Project scanner",     ar:"فاحص مشاريع",         d_en:"Scan a GitHub repository or a folder.",         d_ar:"افحص مستودع GitHub أو مجلدًا." },
+  { id:"first_hunt",    ic:tile("target", "red"), en:"First catch",         ar:"أول صيدة",            d_en:"Find a flaw in Vulnerability Hunt.",            d_ar:"اكتشف ثغرة في «صيد الثغرات»." },
+  { id:"perfect_round", ic:tile("star", "gold"), en:"Perfect round",       ar:"جولة كاملة",          d_en:"Answer every question of a round correctly.",   d_ar:"أجب عن كل أسئلة جولة إجابة صحيحة." },
+  { id:"sqli_hunter",   ic:tile("db", "red"), en:"SQL injection hunter",ar:"صائد حقن SQL",        d_en:"Catch 5 SQL injections in the game.",           d_ar:"اصطد ٥ ثغرات حقن SQL في اللعبة." },
+  { id:"xss_hunter",    ic:tile("code", "amber"), en:"XSS hunter",          ar:"صائد XSS",            d_en:"Catch 5 XSS flaws in the game.",                d_ar:"اصطد ٥ ثغرات XSS في اللعبة." },
+  { id:"flow_tracker",  ic:tile("flow", "teal"),  en:"Data-flow tracker",   ar:"متتبّع البيانات",      d_en:"Solve 3 multi-line (data-flow) challenges.",    d_ar:"حُلّ ٣ تحديات متعددة الأسطر." },
+  { id:"lessons_5",     ic:tile("book", "green"), en:"Keen learner",        ar:"طالب علم",            d_en:"Complete 5 lessons.",                           d_ar:"أكمل ٥ دروس." },
+  { id:"lessons_all",   ic:tile("cap", "navy"), en:"Academy graduate",    ar:"خرّيج الأكاديمية",     d_en:"Complete every lesson.",                        d_ar:"أكمل كل الدروس." },
+  { id:"streak_3",      ic:tile("flame", "amber"), en:"3-day streak",        ar:"٣ أيام متواصلة",      d_en:"Learn on 3 days in a row.",                     d_ar:"تعلّم ٣ أيام متتالية." },
+  { id:"streak_7",      ic:tile("star", "purple"), en:"7-day streak",        ar:"أسبوع متواصل",        d_en:"Learn on 7 days in a row.",                     d_ar:"تعلّم ٧ أيام متتالية." },
+  { id:"gold",          ic:tile("medal", "gold"), en:"Gold shield",         ar:"الدرع الذهبي",        d_en:"Reach 900 XP.", d_ar:"اجمع ٩٠٠ نقطة." }
 ];
 
 const today = () => new Date().toLocaleDateString("en-CA");          // YYYY-MM-DD, local time

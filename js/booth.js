@@ -1,3 +1,4 @@
+import { tile, glyph } from "./icons.js";
 /* CodeShield — booth mode for exhibitions. Open it with #booth; it is not linked from the normal navigation.
    1) A self-running demo on loop: code is typed, scanned, fixed and verified by the real engine.
    2) A QR code to the live site so visitors can try it on their own phone.
@@ -75,11 +76,11 @@ export function initBooth({ T, esc, go }){
         <aside class="booth-side">
           <div class="booth-card booth-qr">
             ${qrSVG()}
-            <div><b>${T("Try it on your phone", "جرّبه من جوالك 📱")}</b><span class="ltr">${SITE}</span>
+            <div><b>${T("Try it on your phone", "جرّبه من جوالك")}</b><span class="ltr">${SITE}</span>
             <small>${T("Free · runs in your browser · your code never leaves your device", "مجاني · يشتغل في المتصفح · كودك ما يطلع من جهازك")}</small></div>
           </div>
           <div class="booth-card booth-board">
-            <div class="booth-board-head"><b>🏆 ${T("Booth hall of fame", "أبطال المعرض")}</b><small>${T("Vulnerability Hunt", "صيد الثغرات")}</small></div>
+            <div class="booth-board-head"><b>${glyph("trophy")} ${T("Booth hall of fame", "أبطال المعرض")}</b><small>${T("Vulnerability Hunt", "صيد الثغرات")}</small></div>
             <ol id="bBoard"></ol>
             <button class="btn primary booth-play" data-b="play">${T("Take the challenge →", "تحدَّ نفسك ←")}</button>
           </div>
@@ -91,7 +92,7 @@ export function initBooth({ T, esc, go }){
     const ol = el && el.querySelector("#bBoard"); if (!ol) return;
     const top = board().slice(0, 10);
     ol.innerHTML = top.length ? top.map((r, i) => `
-      <li class="${i < 3 ? "podium p" + i : ""}"><span class="rk">${["🥇", "🥈", "🥉"][i] || i + 1}</span>
+      <li class="${i < 3 ? "podium p" + i : ""}"><span class="rk">${[tile("medal", "gold"), tile("medal", "silver"), tile("medal", "bronze")][i] || i + 1}</span>
         <span class="nm">${esc(r.name)}</span><span class="lv">${esc(T(r.levelEn, r.levelAr))}</span><b class="ltr">${r.xp} XP</b></li>`).join("")
       : `<li class="empty">${T("No scores yet. Be the first!", "ما فيه نتائج للحين. كن أول بطل!")}</li>`;
   }
@@ -180,7 +181,7 @@ export function initBooth({ T, esc, go }){
   /* floating way back while visitors use the rest of the site */
   function showPill(){
     if (pill) return;
-    pill = document.createElement("button"); pill.className = "booth-pill"; pill.textContent = "🏁 " + T("Booth screen", "شاشة المعرض");
+    pill = document.createElement("button"); pill.className = "booth-pill"; pill.innerHTML = glyph("chart") + " " + T("Booth screen", "شاشة المعرض");
     pill.addEventListener("click", open); document.body.appendChild(pill);
   }
   function hidePill(){ if (pill){ pill.remove(); pill = null; } }
@@ -193,7 +194,7 @@ export function initBooth({ T, esc, go }){
     const r = e.detail, box = document.createElement("div");
     box.className = "booth-save"; box.setAttribute("dir", document.documentElement.dir || "rtl");
     box.innerHTML = `<div class="booth-card">
-      <div class="hunt-hero">${r.score === r.total ? "🏆" : "🎯"}</div>
+      <div class="hunt-hero">${r.score === r.total ? tile("trophy", "gold") : tile("target", "red")}</div>
       <h3>${T("Join the booth hall of fame", "ادخل لوحة أبطال المعرض")}</h3>
       <p class="note">${T(`${r.score}/${r.total} fully correct · `, `${r.score}/${r.total} إجابة كاملة · `)}<b class="ltr">${r.xp} XP</b></p>
       <input id="bName" maxlength="20" autocomplete="off" placeholder="${T("Your name or nickname", "اسمك أو لقبك")}">

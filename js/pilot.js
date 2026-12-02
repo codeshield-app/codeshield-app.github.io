@@ -1,3 +1,4 @@
+import { glyph, tile } from "./icons.js";
 /* CodeShield — field study ("التجربة الميدانية").
    Measures learning with a short pre-test, a learning session in the Academy, and the
    same test afterwards. Answers are anonymous and stay in this browser. A participant on
@@ -32,9 +33,9 @@ const lastCode = () => { try { return localStorage.getItem(LKEY) || ""; } catch 
 const scale = (name, label, val) => `<div class="pl-scale"><div class="pl-q">${label}</div><div class="pl-dots">${[1, 2, 3, 4, 5].map(n => `<button class="pl-dot ${val === n ? "on" : ""}" data-pl="${name}" data-v="${n}">${n}</button>`).join("")}</div><div class="pl-ends"><span>ضعيفة جدًا</span><span>ممتازة</span></div></div>`;
 
 /* the three learning tasks, shown as a checklist on the card and in the floating bar */
-const TASKS = [["videos", "🎬", "الدروس المرئية", "شاهد/ي درسين"], ["hunt", "🎯", "صيد الثغرات", "جولة مستوى مبتدئ"], ["scanner", "🔍", "الفاحص المباشر", "افحص/ي المثال وافتح/ي ثغرة"]];
+const TASKS = [["videos", "play", "الدروس المرئية", "شاهد/ي درسين"], ["hunt", "target", "صيد الثغرات", "جولة مستوى مبتدئ"], ["scanner", "search", "الفاحص المباشر", "افحص/ي المثال وافتح/ي ثغرة"]];
 const seen = t => (st.seen || []).includes(t);
-const taskBtn = ([t, ic, l, hint], cls, withHint) => `<button class="${cls} ${seen(t) ? "seen" : ""}" data-pl="task" data-t="${t}" data-go="${t === "scanner" ? "scanner" : "learn"}"${t === "scanner" ? "" : ` data-actab="${t}"`}><b>${seen(t) ? "✓" : ic} ${l}</b>${withHint ? `<small>${hint}</small>` : ""}</button>`;
+const taskBtn = ([t, ic, l, hint], cls, withHint) => `<button class="${cls} ${seen(t) ? "seen" : ""}" data-pl="task" data-t="${t}" data-go="${t === "scanner" ? "scanner" : "learn"}"${t === "scanner" ? "" : ` data-actab="${t}"`}><b>${seen(t) ? "✓" : glyph(ic)} ${l}</b>${withHint ? `<small>${hint}</small>` : ""}</button>`;
 function stepper(cur){
   const steps = [["pre", "اختبار قبل"], ["learn", "وقت التعلّم"], ["post", "اختبار بعد"]], idx = steps.findIndex(x => x[0] === cur);
   return `<div class="pl-stepper">${steps.map(([k, l], i) => {
@@ -88,7 +89,7 @@ function chart(s){
 function resultsHTML(esc){
   const d = load(), s = stats(d.people);
   return `<div class="card pl-card">
-    <div class="pl-top"><b>📊 نتائج التجربة الميدانية</b><button class="btn sm" data-pl="back">رجوع</button></div>
+    <div class="pl-top"><b>${glyph("chart")} نتائج التجربة الميدانية</b><button class="btn sm" data-pl="back">رجوع</button></div>
     ${s.n ? `<div class="pl-kpis">
       <div><b>${s.n.toLocaleString("ar-SA")}</b><small>مشاركة</small></div>
       <div><b>${f1(s.pre)} ← ${f1(s.post)}</b><small>متوسط الدرجة من ${N}</small></div>
@@ -121,13 +122,13 @@ export function pilotHTML(T, esc){
     <button class="btn primary" data-pl="toPost" style="margin-top:8px">خلصت التعلّم: ابدئي الاختبار البعدي ←</button>
   </div>`;
   if (st.view === "done"){ const p = st.last; return `<div class="card pl-card pl-done">
-    <div class="pl-big">🎉</div><h3>شكرًا لمشاركتك!</h3>
+    <div class="pl-big">${tile("party", "green")}</div><h3>شكرًا لمشاركتك!</h3>
     <div class="pl-kpis"><div><b>${p.pre} / ${N}</b><small>قبل</small></div><div><b>${p.post} / ${N}</b><small>بعد</small></div><div><b>${p.post - p.pre >= 0 ? "+" : ""}${p.post - p.pre}</b><small>التحسّن</small></div></div>
     <p>إذا كنت تشارك/ين من جهازك، أرسل/ي هذا الرمز للباحثة (تعليق في المنشور أو رسالة):</p><div class="pl-code ltr">${codeOf(p)}</div>
     <button class="btn primary" data-pl="again">مشاركة جديدة</button>
   </div>`; }
   return `<div class="card pl-card">
-    <div class="pl-top"><b>🧪 التجربة الميدانية</b><button class="btn sm" data-pl="results">📊 النتائج</button></div>
+    <div class="pl-top"><b>${glyph("flask")} التجربة الميدانية</b><button class="btn sm" data-pl="results">${glyph("chart")} النتائج</button></div>
     <p>نقيس هل كودشيلد يساعد فعلًا على فهم الأمن السيبراني: اختبار قصير من ${N.toLocaleString("ar-SA")} أسئلة، ثم ١٠ دقائق تعلّم في الأكاديمية، ثم نفس الاختبار مرة ثانية.</p>
     <ul class="pl-steps"><li>مدة المشاركة: حوالي ١٥ دقيقة</li><li>مجهولة الهوية، بدون اسم أو حساب</li><li>الإجابات تبقى في هذا الجهاز فقط</li></ul>
     <button class="btn primary" data-pl="start">ابدأ المشاركة ←</button>
@@ -145,8 +146,8 @@ export function initPilot(rerender, toast){
     const on = ["pre", "learn", "post"].includes(st.view) && !document.querySelector(".screen.active .pl-card");
     if (!on){ bar.style.display = "none"; return; }
     bar.innerHTML = st.view === "learn"
-      ? `<div class="pl-bar-h">🧪 التجربة الميدانية · الخطوة ٢ من ٣ · ${(st.seen || []).length.toLocaleString("ar-SA")} من ٣ مهام</div><div class="pl-bar-t">${TASKS.map(t => taskBtn(t, "pl-chip", false)).join("")}</div><button class="pl-bar-go" data-pl="toPost" data-go="learn" data-actab="pilot">خلصت: ابدأ الاختبار البعدي ←</button>`
-      : `<button class="pl-bar-go" data-pl="resume" data-go="learn" data-actab="pilot">🧪 رجوع للاختبار (الخطوة ${st.view === "pre" ? "١" : "٣"} من ٣) ←</button>`;
+      ? `<div class="pl-bar-h">${glyph("flask")} التجربة الميدانية · الخطوة ٢ من ٣ · ${(st.seen || []).length.toLocaleString("ar-SA")} من ٣ مهام</div><div class="pl-bar-t">${TASKS.map(t => taskBtn(t, "pl-chip", false)).join("")}</div><button class="pl-bar-go" data-pl="toPost" data-go="learn" data-actab="pilot">خلصت: ابدأ الاختبار البعدي ←</button>`
+      : `<button class="pl-bar-go" data-pl="resume" data-go="learn" data-actab="pilot">${glyph("flask")} رجوع للاختبار (الخطوة ${st.view === "pre" ? "١" : "٣"} من ٣) ←</button>`;
     bar.style.display = "flex";
   };
   document.addEventListener("click", () => setTimeout(sync, 150));

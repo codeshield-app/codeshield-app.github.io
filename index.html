@@ -54,10 +54,10 @@
     <button class="nav-btn" data-go="home" data-en="Home">الرئيسية</button>
     <button class="nav-btn" data-go="scanner" data-en="Live Scanner">الفاحص المباشر</button>
     <button class="nav-btn" data-go="github" data-en="Scan a project">فحص مشروع</button>
-    <button class="nav-btn" data-go="learn" data-en="Academy">الأكاديمية 🎯</button>
-    <button class="nav-btn" data-go="dashboard" data-en="Security Dashboard">لوحة الأمان</button>
+    <button class="nav-btn" data-go="learn" data-en="Academy">الأكاديمية</button>
+    <button class="nav-btn" data-go="dashboard" data-en="Scan history">سجل الفحوصات</button>
     <button class="nav-btn" data-go="rules" data-en="Rules">القواعد</button>
-    <button class="nav-btn" data-go="checklist" data-en="Pre-launch ✓">قبل النشر ✓</button>
+    <button class="nav-btn" data-go="checklist" data-en="Pre-launch">قبل النشر</button>
     <button class="nav-btn" data-go="about" data-en="About">عن المشروع</button>
   </nav>
   <div class="header-actions">
@@ -69,43 +69,97 @@
 
 <main id="main" tabindex="-1">
 <!-- =============================== HOME =============================== -->
-<section id="home" class="screen active"><div class="container">
-  <div class="hero">
-    <div class="badge nca-badge"><span class="pulse"></span><span data-en="🇸🇦 Aligned with Saudi NCA controls · ECC-2:2024">🇸🇦 متوافق مع ضوابط الهيئة الوطنية للأمن السيبراني · ECC-2:2024</span></div>
-    <h1>CODE<span>SHIELD</span></h1>
-    <div class="hero-sub" data-en="Arabic code security, aligned with national standards">أمن الشيفرة بالعربي، وفق المعايير الوطنية</div>
-    <div class="hero-tag" data-en="Other tools suggest a fix. CodeShield <em>proves</em> it.">الأدوات الأخرى تقترح إصلاحًا. كودشيلد <em>يُثبته</em>.</div>
-    <div class="hero-buttons">
-      <button class="btn primary" data-go="scanner" data-en="Scan code now →">افحص كودًا الآن ←</button>
-      <button class="btn soft" data-go="github" data-en="Scan a GitHub repository">افحص مستودع GitHub</button>
-      <button class="btn" id="demoBtn" data-en="▶ Guided demo">▶ جولة تعريفية</button>
+<section id="home" class="screen active"><div class="container home3">
+  <div class="h3-hero">
+    <div class="h3-pill"><span class="dot"></span><span data-en="Aligned with the Saudi NCA controls<span class=&quot;ecc&quot;> · <bdi>ECC-2:2024</bdi></span>">متوافق مع ضوابط الهيئة الوطنية للأمن السيبراني<span class="ecc"> · <bdi>ECC-2:2024</bdi></span></span></div>
+    <h1 class="h3-title" data-en="Find security flaws in your code,<br>and <em>prove</em> the fix works.">اكتشف ثغرات الكود،<br><em>وأثبت</em> إن إصلاحها نجح.</h1>
+    <p class="h3-lead" data-en="CodeShield scans your code, explains every flaw in Arabic, links it to the Saudi NCA controls, and re-checks each fix. It runs entirely inside your browser.">كودشيلد يفحص الكود، ويشرح كل ثغرة بالعربي مربوطة بضوابط الهيئة الوطنية للأمن السيبراني، ويعيد فحص كل إصلاح ليثبت إنه نجح. ويشتغل بالكامل داخل متصفحك.</p>
+    <div class="h3-cta">
+      <button class="btn primary lg" data-go="scanner" data-en="Scan your code →">افحص كودك الآن ←</button>
+      <button class="btn outline lg" id="demoBtn" data-en="Guided demo">جولة تعريفية</button>
+    </div>
+    <div class="h3-trust"><span data-en="No account">بدون حساب</span><i></i><span data-en="Works offline">يشتغل بدون إنترنت</span><i></i><span data-en="Your code stays on your device">كودك ما يطلع من جهازك</span></div>
+  </div>
+
+  <div class="h3-shot" aria-hidden="true">
+    <div class="shot-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">codeshield-sa.netlify.app</span></div>
+    <div class="shot-body">
+      <div class="shot-side">
+        <div class="shot-sum">
+          <div><b>٣</b><small>ثغرات</small></div>
+          <div><b class="r">٢</b><small>عالية</small></div>
+          <div><b class="a">١</b><small>متوسطة</small></div>
+          <div><b class="g">١</b><small>إصلاح مُثبت</small></div>
+        </div>
+        <div class="shot-f on">
+          <div class="f-top"><span class="sev hi">عالية</span><b>حقن SQL</b><span class="ok">✓ مُثبت</span></div>
+          <div class="f-meta"><span>سطر ٥</span><span>CWE-89</span><span>الضابط <bdi dir="ltr">1-6-3-1</bdi></span></div>
+          <div class="f-proof"><span class="x">الأصل: فشل</span><span class="ar">←</span><span class="v">الإصلاح: نجح</span></div>
+        </div>
+        <div class="shot-f">
+          <div class="f-top"><span class="sev hi">عالية</span><b>مفتاح سري داخل الكود</b></div>
+          <div class="f-meta"><span>سطر ٢</span><span>CWE-798</span><span>الضابط <bdi dir="ltr">2-8-3-2</bdi></span></div>
+        </div>
+        <div class="shot-f">
+          <div class="f-top"><span class="sev md">متوسطة</span><b>تجزئة ضعيفة MD5</b></div>
+          <div class="f-meta"><span>سطر ٨</span><span>CWE-327</span><span>الضابط <bdi dir="ltr">2-8-3-1</bdi></span></div>
+        </div>
+      </div>
+      <div class="shot-code">
+        <div class="code-tab">app.py</div>
+<pre><span class="n">1</span>import hashlib
+<span class="n">2</span><mark class="m">API_KEY = "sk_live_9f2a7c..."</mark>
+<span class="n">3</span>
+<span class="n">4</span>def get_user(uid):
+<span class="n">5</span>    <s>q = "SELECT * FROM users WHERE id=" + uid</s>
+<span class="n">6</span>    <mark class="g">cursor.execute("SELECT * FROM users WHERE id=%s", (uid,))</mark>
+<span class="n">7</span>
+<span class="n">8</span><mark class="m">h = hashlib.md5(pw.encode())</mark></pre>
+      </div>
     </div>
   </div>
 
-  <div id="homeProgress" style="margin-top:34px"></div>
-
-  <div class="stats-strip">
-    <div class="card stat"><div class="v" id="statRules">23</div><div class="k" data-en="detection rules">قاعدة اكتشاف</div></div>
-    <div class="card stat"><div class="v" id="statAcc">—</div><div class="k" data-en="detection on our test set">اكتشاف في مجموعة الاختبار</div></div>
-    <div class="card stat"><div class="v" id="statCwe">22</div><div class="k" data-en="CWE classes">تصنيف CWE</div></div>
-    <div class="card stat"><div class="v">0</div><div class="k" data-en="bytes sent to a server">بايت يُرسل لخادم</div></div>
+  <div class="h3-std">
+    <span class="lbl" data-en="Built on global and national standards">مبني على معايير عالمية ووطنية</span>
+    <div class="std-row"><b>OWASP Top 10</b><b>CWE</b><b data-en="NCA · ECC-2:2024">الهيئة الوطنية للأمن السيبراني · ECC-2:2024</b></div>
   </div>
 
-  <div class="features">
-    <div class="card feature"><div class="ic">✅</div><h3 data-en="Proof, not just a patch">إثبات، لا مجرد اقتراح</h3><p data-en="Every fix is re-checked. A finding is marked verified only after the check is recorded failing on the original and passing on the fix.">كل إصلاح يُعاد فحصه. لا تُعلَّم الثغرة «مُتحقَّق منها» إلا بعد تسجيل فشل الفحص على الأصل ونجاحه على الإصلاح.</p></div>
-    <div class="card feature"><div class="ic">ع</div><h3 data-en="Arabic-first">عربي أولًا</h3><p data-en="Every finding is explained in full Arabic — written, not machine-translated.">كل ثغرة مشروحة بالعربية كاملة، بصياغة مكتوبة لا بترجمة آلية.</p></div>
-    <div class="card feature"><div class="ic">🛡️</div><h3 data-en="National &amp; global standards">معايير وطنية وعالمية</h3><p data-en="Each rule carries its CWE identifier, its OWASP Top 10 (2021) category and the Saudi NCA control (ECC-2:2024) it aligns with.">كل قاعدة تحمل معرّف CWE وتصنيفها في OWASP العشرة (٢٠٢١)، وضابط الهيئة الوطنية للأمن السيبراني (ECC-2:2024) المرتبط بها.</p></div>
-    <div class="card feature"><div class="ic">🔒</div><h3 data-en="Private by design">الخصوصية أولًا</h3><p data-en="The engine and the history database run inside your browser. Your code never leaves this page.">المحرك وقاعدة بيانات السجل يعملان داخل متصفحك. كودك لا يغادر هذه الصفحة.</p></div>
+  <div class="h3-stats">
+    <div><b id="statRules">23</b><span data-en="detection rules">قاعدة اكتشاف</span></div>
+    <div><b id="statAcc">—</b><span data-en="detection on our test set">اكتشاف في مجموعة الاختبار</span></div>
+    <div><b id="statCwe">22</b><span data-en="CWE classes">تصنيف CWE</span></div>
+    <div><b>0</b><span data-en="bytes sent to a server">بايت يُرسل لخادم</span></div>
   </div>
 
-  <h3 class="section-h" data-en="How it works">كيف يعمل</h3>
-  <div class="steps">
-    <div class="card step"><div class="n">01</div><h4 data-en="Scan">افحص</h4><p data-en="Paste code or a GitHub link.">الصق كودًا أو رابط مستودع.</p></div>
-    <div class="card step"><div class="n">02</div><h4 data-en="Detect">اكتشف</h4><p data-en="23 rules plus data-flow tracking across lines, functions and files.">٢٣ قاعدة مع تتبّع البيانات عبر الأسطر والدوال والملفات.</p></div>
-    <div class="card step"><div class="n">03</div><h4 data-en="Explain">اشرح</h4><p data-en="Why it is dangerous, in Arabic.">لماذا هي خطرة، بالعربي.</p></div>
-    <div class="card step"><div class="n">04</div><h4 data-en="Fix">أصلح</h4><p data-en="A drafted, editable patch.">إصلاح جاهز قابل للتعديل.</p></div>
-    <div class="card step key"><div class="n">05</div><h4 data-en="Prove">أثبت</h4><p data-en="Recorded fail → pass evidence.">دليل مُسجَّل: فشل ← نجاح.</p></div>
+  <div class="h3-sec">
+    <h2 data-en="Why CodeShield?">ليش كودشيلد؟</h2>
+    <p class="sub" data-en="Four things that set it apart.">أربع أشياء تميّزه.</p>
+    <div class="h3-feat">
+      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><h3 data-en="Proof, not just a suggestion">إثبات، مو بس اقتراح</h3><p data-en="Every fix is re-checked. A flaw is marked verified only after the check fails on the original and passes on the fix.">كل إصلاح ينعاد فحصه. وما تنعلَّم الثغرة «مُتحقَّق منها» إلا بعد ما يفشل الفحص على الأصل وينجح على الإصلاح.</p></div>
+      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg></span><h3 data-en="Arabic-first">عربي أولًا</h3><p data-en="Every flaw is explained in clear Arabic, written by hand, not machine-translated.">كل ثغرة مشروحة بعربي واضح، مكتوب مو مترجم آليًا.</p></div>
+      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 12l2 2 4-4M9 17h6"/></svg></span><h3 data-en="National and global standards">معايير وطنية وعالمية</h3><p data-en="Each rule carries its CWE, its OWASP Top 10 category and the NCA control (ECC-2:2024) it aligns with.">كل قاعدة مربوطة بتصنيف CWE وقائمة OWASP Top 10، وبضابط الهيئة الوطنية (ECC-2:2024) المتوافق معها.</p></div>
+      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span><h3 data-en="Private by design">الخصوصية أولًا</h3><p data-en="The engine runs inside your browser, and even from a USB drive with no internet. Your code never leaves the page.">المحرك يشتغل داخل متصفحك، وحتى من فلاشة بدون إنترنت. كودك ما يطلع من الصفحة.</p></div>
+    </div>
   </div>
+
+  <div class="h3-sec">
+    <h2 data-en="How it works">كيف يشتغل</h2>
+    <p class="sub" data-en="Five steps, from code to proof.">خمس خطوات، من الكود إلى الإثبات.</p>
+    <ol class="h3-steps">
+      <li><b>١</b><h4 data-en="Scan">افحص</h4><p data-en="Paste code or a GitHub link.">الصق كود أو رابط مستودع.</p></li>
+      <li><b>٢</b><h4 data-en="Detect">اكتشف</h4><p data-en="23 rules plus data-flow tracking.">٢٣ قاعدة مع تتبّع مسار البيانات.</p></li>
+      <li><b>٣</b><h4 data-en="Explain">اشرح</h4><p data-en="Why it's dangerous, in Arabic.">ليش هي خطيرة، بالعربي.</p></li>
+      <li><b>٤</b><h4 data-en="Fix">أصلح</h4><p data-en="A ready, editable patch.">إصلاح جاهز تقدر تعدّله.</p></li>
+      <li class="key"><b>٥</b><h4 data-en="Prove">أثبت</h4><p data-en="Recorded evidence: fail → pass.">دليل مسجّل: فشل ← نجاح.</p></li>
+    </ol>
+  </div>
+
+  <div class="h3-band">
+    <div><h2 data-en="Try it now. No account needed.">جرّبه الحين، بدون حساب.</h2><p data-en="Paste any code and see the result in seconds.">الصق أي كود وشوف النتيجة خلال ثواني.</p></div>
+    <div class="h3-cta"><button class="btn primary lg" data-go="scanner" data-en="Scan your code →">افحص كودك الآن ←</button><button class="btn outline lg light" data-go="learn" data-en="Learn in the Academy">تعلّم في الأكاديمية</button></div>
+  </div>
+
+  <div id="homeProgress"></div>
   <div class="footer"><span data-en="CodeShield · Find it, fix it, prove it.">كودشيلد · اكتشفها، أصلحها، أثبت الإصلاح.</span><span class="ltr">© 2026 Lamis Alanazi</span></div>
 </div></section>
 
@@ -124,18 +178,18 @@
           <option value="python">Python</option><option value="javascript">JavaScript</option>
           <option value="php">PHP</option><option value="ruby">Ruby</option><option value="shell">Shell</option>
         </select>
-        <button class="btn primary" id="scanBtn" data-en="Scan code">افحص الكود</button>
         <select class="select" id="sampleSel" aria-label="Sample">
           <option value="" data-en="Load a sample…">حمّل مثالًا…</option>
-          <option value="python">Python</option><option value="javascript">JavaScript / Node</option><option value="php">PHP</option><option value="challenge" data-en="🕵️ Judge challenge">🕵️ تحدّي الحكم</option>
+          <option value="python">Python</option><option value="javascript">JavaScript / Node</option><option value="php">PHP</option><option value="challenge" data-en="Judge challenge">تحدّي الحكم</option>
         </select>
         <button class="btn" id="clearBtn" data-en="Clear">مسح</button>
+        <button class="btn primary scan-go" id="scanBtn" data-en="Scan code →">افحص الكود ←</button>
       </div>
-      <textarea class="code-input" id="codeInput" aria-label="الشيفرة المراد فحصها" data-aria-en="Code to scan" spellcheck="false" placeholder="// paste your code here…"></textarea>
-      <div class="engine-note">
-        <strong data-en="Honest limits:">الحدود بصراحة:</strong>
-        <span data-en="deterministic rules plus a data-flow tracker that follows untrusted input through variables, into the functions it is passed to, and across the files of a project. It does not follow object fields, dynamic calls or framework magic, so some flaws can still be missed. There is no machine-learning model — every result comes from an explicit, auditable rule.">قواعد حتمية مع متتبّع لتدفّق البيانات يلاحق المدخل غير الموثوق عبر المتغيرات، وداخل الدوال التي يُمرَّر إليها، وبين ملفات المشروع. لا يتتبّع حقول الكائنات أو الاستدعاءات الديناميكية، لذلك قد تفوته بعض الثغرات. لا يوجد نموذج تعلّم آلي — كل نتيجة صادرة عن قاعدة صريحة قابلة للمراجعة.</span>
-      </div>
+      <div class="code-shell" id="codeShell"><textarea class="code-input" id="codeInput" aria-label="الشيفرة المراد فحصها" data-aria-en="Code to scan" spellcheck="false" placeholder="// paste your code here…"></textarea></div>
+      <details class="engine-note"><summary data-en="What can it detect, and what are its limits?">وش يقدر يكتشف، ووش حدوده؟ (بصراحة)</summary>
+        
+        <span data-en="Deterministic rules plus a data-flow tracker that follows untrusted input through variables, into the functions it is passed to, and across the files of a project. It does not follow object fields, dynamic calls or framework magic, so some flaws can still be missed. There is no machine-learning model — every result comes from an explicit, auditable rule.">قواعد حتمية مع متتبّع لتدفّق البيانات يلاحق المدخل غير الموثوق عبر المتغيرات، وداخل الدوال التي يُمرَّر إليها، وبين ملفات المشروع. لا يتتبّع حقول الكائنات أو الاستدعاءات الديناميكية، لذلك قد تفوته بعض الثغرات. لا يوجد نموذج تعلّم آلي — كل نتيجة صادرة عن قاعدة صريحة قابلة للمراجعة.</span>
+      </details>
     </div>
     <div>
       <div class="summary" id="scanSummary"></div>
@@ -151,6 +205,7 @@
         </div>
         <div id="scanFindings"></div>
       </div>
+      <div id="scanSummaryNca"></div>
     </div>
   </div>
 </div></section>
@@ -198,16 +253,16 @@
 <section id="learn" class="screen"><div class="container">
   <div class="page-title">
     <div class="eyebrow" data-en="CODESHIELD ACADEMY">أكاديمية كودشيلد</div>
-    <h2 data-en="Learn secure coding by playing.">تعلّم البرمجة الآمنة وأنت تلعب.</h2>
-    <p data-en="Hunt flaws in real-looking code, learn each vulnerability in Arabic, and earn XP, shields and badges. Your progress is saved in this browser only — no account needed.">اصطد الثغرات في كود واقعي، وتعلّم كل ثغرة بالعربي، واجمع النقاط والدروع والشارات. تقدّمك محفوظ في هذا المتصفح فقط — بدون حساب.</p>
+    <h2 data-en="Learn secure coding, step by step.">تعلّم البرمجة الآمنة خطوة بخطوة.</h2>
+    <p data-en="Watch a short lesson, read it in Arabic, then practise by hunting flaws in real-looking code. Your progress stays in this browser, no account needed.">شاهد درس قصير، واقرأه بالعربي، وبعدين تدرّب بصيد الثغرات في كود واقعي. تقدّمك محفوظ في متصفحك، بدون حساب.</p>
   </div>
   <div id="acadHeader"></div>
-  <div class="tabs">
-    <button class="tab" data-actab="hunt" data-en="🎯 Vulnerability Hunt">🎯 صيد الثغرات</button>
-    <button class="tab" data-actab="videos" data-en="🎬 Video lessons">🎬 دروس مرئية</button>
-    <button class="tab" data-actab="lessons" data-en="📚 Lessons">📚 الدروس</button>
-    <button class="tab" data-actab="badges" data-en="🏅 Badges">🏅 الشارات</button>
-    <button class="tab" data-actab="pilot" data-en="🧪 Field study">🧪 التجربة الميدانية</button>
+  <div class="tabs acad-tabs">
+    <button class="tab" data-actab="videos" data-en="Video lessons">دروس مرئية</button>
+    <button class="tab" data-actab="lessons"><span data-en="Lessons">الدروس</span> <span class="tab-n"></span></button>
+    <button class="tab" data-actab="hunt" data-en="Vulnerability Hunt">صيد الثغرات</button>
+    <button class="tab" data-actab="badges"><span data-en="Badges">الشارات</span> <span class="tab-n"></span></button>
+    <button class="tab" data-actab="pilot" data-en="Field study">التجربة الميدانية</button>
   </div>
   <div id="acadBody"></div>
 </div></section>
@@ -215,11 +270,11 @@
 <!-- =============================== DASHBOARD =============================== -->
 <section id="dashboard" class="screen"><div class="container">
   <div class="page-title">
-    <div class="eyebrow" data-en="SECURITY DASHBOARD">لوحة الأمان</div>
+    <div class="eyebrow" data-en="SCAN HISTORY">سجل الفحوصات</div>
     <h2 data-en="Your scan history.">سجل فحوصاتك.</h2>
     <p data-en="Every scan is saved to a local database (IndexedDB) in this browser, so you can track progress over time.">كل فحص يُحفظ في قاعدة بيانات محلية (IndexedDB) داخل هذا المتصفح، لتتابع تقدّمك مع الوقت.</p>
   </div>
-  <div class="card privacy"><div class="ic">🔒</div><p class="note" data-en="<strong>What is stored:</strong> the scan summary, the rule, line number and the single flagged line for each finding. <strong>What is never stored:</strong> your full source code. Nothing is sent to a server — clearing your browser data clears the history."><strong>ما يُحفظ:</strong> ملخص الفحص، والقاعدة ورقم السطر والسطر المصاب فقط لكل ثغرة. <strong>ما لا يُحفظ أبدًا:</strong> كودك الكامل. لا يُرسل أي شيء لخادم — ومسح بيانات المتصفح يمسح السجل.</p></div>
+  <div class="card privacy"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8.5 11V7.5a3.5 3.5 0 017 0V11"/></svg></div><p class="note" data-en="<strong>What is stored:</strong> the scan summary, the rule, line number and the single flagged line for each finding. <strong>What is never stored:</strong> your full source code. Nothing is sent to a server — clearing your browser data clears the history."><strong>ما يُحفظ:</strong> ملخص الفحص، والقاعدة ورقم السطر والسطر المصاب فقط لكل ثغرة. <strong>ما لا يُحفظ أبدًا:</strong> كودك الكامل. لا يُرسل أي شيء لخادم — ومسح بيانات المتصفح يمسح السجل.</p></div>
   <div class="kpis" id="kpis"></div>
   <div class="card score-card">
     <div class="panel-title"><h3 data-en="Your security score over time">تطوّر مؤشر الأمان</h3></div>
@@ -294,17 +349,18 @@
     </div>
   </div>
 
-  <div class="card card-pad dev-card">
-    <div class="dev-mono" aria-hidden="true">LA</div>
+  <div class="card dev-card">
+    <div class="dev-mono" aria-hidden="true"><span>LA</span></div>
     <div class="dev-body">
       <div class="eyebrow" data-en="ABOUT THE DEVELOPER">عن المطوّرة</div>
       <h3 data-en="Lamis Al-Anazi">لميس العنزي</h3>
+      <div class="dev-tags"><span data-en="Software Technology">تقنية البرمجيات</span><span data-en="Web development">تطوير الويب</span><span data-en="Cybersecurity">الأمن السيبراني</span></div>
       <p data-en="A Software Technology student at the Digital Technical College for Girls in Riyadh, focused on web development and cybersecurity. CodeShield is her first major project: she came up with the idea, designed it, built it and tested it.">طالبة تقنية برمجيات في الكلية التقنية الرقمية للبنات بالرياض، مهتمة بتطوير الويب والأمن السيبراني. كودشيلد هو مشروعها الأول: صاحبة الفكرة، وصمّمته وطوّرته واختبرته.</p>
       <div class="row dev-links">
-        <a class="btn primary sm" href="https://lamis-alanazi.github.io" target="_blank" rel="noopener" data-en="Personal website">الموقع الشخصي</a>
-        <a class="btn sm" href="https://www.linkedin.com/in/lamis-alanazi" target="_blank" rel="noopener">LinkedIn</a>
-        <a class="btn sm" href="https://github.com/lamis-alanazi" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn sm" href="mailto:lamisalanazi21@gmail.com" data-en="Email">البريد</a>
+        <a class="btn primary" href="https://lamis-alanazi.github.io" target="_blank" rel="noopener"><svg class="ic-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><span data-en="Personal website">الموقع الشخصي</span></a>
+        <a class="btn dev-btn" href="https://www.linkedin.com/in/lamis-alanazi" target="_blank" rel="noopener"><svg class="ic-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16M8 7.5v.01M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.4-2.6s2.1 1 2.1 2.6V16"/></svg>LinkedIn</a>
+        <a class="btn dev-btn" href="https://github.com/lamis-alanazi" target="_blank" rel="noopener"><svg class="ic-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg>GitHub</a>
+        <a class="btn dev-btn" href="mailto:lamisalanazi21@gmail.com"><svg class="ic-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg><span data-en="Email">البريد</span></a>
       </div>
     </div>
   </div>
@@ -343,7 +399,7 @@
     <div class="wel-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5L2.5 12 8 18.5M16 5.5l5.5 6.5-5.5 6.5"/><path class="tick" d="M9 12.3l2 2 4-4.3"/></svg></div>
     <h2 id="welTitle" class="wel-first">CODE<span>SHIELD</span></h2>
     <p class="wel-first wel-sub" data-en="Find it, fix it, and prove the fix — then learn to never write it again.">اكتشف الثغرة، وأصلحها، وأثبت الإصلاح — ثم تعلّم ألّا تكتبها مرة أخرى.</p>
-    <div class="wel-first wel-chips"><span data-en="🔍 Scanner">🔍 فاحص</span><span data-en="✅ Proof Lab">✅ مختبر الإثبات</span><span data-en="🎯 Hunt game">🎯 لعبة الصيد</span><span data-en="🔒 100% private">🔒 خصوصية تامة</span></div>
+    <div class="wel-first wel-chips"><span data-en="Scanner">فاحص</span><span data-en="Proof Lab">مختبر الإثبات</span><span data-en="Hunt game">لعبة الصيد</span><span data-en="100% private">خصوصية تامة</span></div>
     <label class="wel-label" for="welName" data-en="What should we call you? (optional)">بماذا نناديك؟ (اختياري)</label>
     <input class="input wel-input" id="welName" maxlength="30" autocomplete="off" data-ph-en="Your name" placeholder="اسمك">
     <p class="note" style="margin-top:6px" data-en="Saved only in this browser, to greet you on your dashboard.">يُحفظ في هذا المتصفح فقط، لنرحّب بك في لوحتك.</p>

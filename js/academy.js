@@ -1,3 +1,4 @@
+import { tile, glyph } from "./icons.js";
 /* CodeShield Academy — "Vulnerability Hunt" game + one lesson per rule.
    Every challenge is assembled from the labelled test cases and then checked by the
    real engine, so the "right answer" is exactly what CodeShield itself detects. */
@@ -75,7 +76,7 @@ function options(rule){
 /* ---------------------------------------------------------------- UI */
 export function initAcademy(ui){
   const { $, T, esc, toast } = ui;
-  let tab = "hunt";
+  let tab = "videos";
   let game = null;          // { level, qs, i, phase, picked, opts, chosen, score, xp, timer, left }
   let lessonOpen = null, lessonQuiz = null;
 
@@ -85,7 +86,7 @@ export function initAcademy(ui){
     const h = new Date().getHours();
     const g = h < 12 ? T("Good morning", "صباح الخير") : h < 18 ? T("Good afternoon", "مساء الخير") : T("Good evening", "مساء النور");
     const n = progress().name;
-    return `${g}${n ? (state_lang() === "ar" ? "، " : ", ") + esc(n) : ""} 👋`;
+    return `${g}${n ? (state_lang() === "ar" ? "، " : ", ") + esc(n) : ""}`;
   }
   const state_lang = () => document.documentElement.lang;
 
@@ -94,27 +95,31 @@ export function initAcademy(ui){
     const goal = Math.min(1, P.dayXp / DAILY_GOAL);
     const week = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - (6 - k)); const key = d.toLocaleDateString("en-CA");
       return { on:(P.history[key] || 0) > 0, label:d.toLocaleDateString(state_lang() === "ar" ? "ar-SA" : "en-GB", { weekday:"narrow" }) }; });
+    const done = Object.keys(P.lessons).length, next = RULES.find(r => !P.lessons[r.id]);
     $("acadHeader").innerHTML = `
-      <div class="card card-pad profile">
-        <div class="profile-main">
-          <div class="profile-level">${L.ic}</div>
-          <div style="flex:1;min-width:0">
-            <div class="profile-greet">${greeting()}</div>
-            <div class="note">${T(L.en, L.ar)} · <b class="ltr">${P.xp} XP</b>${L.next ? ` · ${T(`${L.next.xp - P.xp} XP to ${L.next.en}`, `باقي ${L.next.xp - P.xp} نقطة لـ${L.next.ar}`)}` : ""}</div>
-            <div class="xpbar"><span style="width:${Math.round(L.pct * 100)}%"></span></div>
-          </div>
-          <button class="btn sm" data-ac="name">${P.name ? T("Edit name", "تعديل الاسم") : T("Add your name", "أضف اسمك")}</button>
+      <div class="acad-top">
+        <div class="card acad-next">
+          <div class="an-label">${done ? T("Continue learning", "كمّل من حيث وقفت") : T("Start here", "ابدأ من هنا")}</div>
+          ${next ? `<h3>${esc(T(next.en, next.ar))}</h3>
+          <p class="note">${T(`Lesson ${done + 1} of ${RULES.length} · about 3 minutes · +20 XP`, `الدرس ${(done + 1).toLocaleString("ar-SA")} من ${RULES.length.toLocaleString("ar-SA")} · تقريبًا ٣ دقايق · ‎+٢٠ نقطة`)}</p>
+          <div class="an-bar"><span style="width:${Math.round(done / RULES.length * 100)}%"></span></div>
+          <div class="an-cta"><button class="btn primary" data-ac="open" data-rule="${next.id}">${done ? T("Continue lesson →", "كمّل الدرس ←") : T("Start the first lesson →", "ابدأ أول درس ←")}</button><button class="btn outline" data-actab="hunt">${T("Practise: Vulnerability Hunt", "تدرّب: صيد الثغرات")}</button></div>`
+          : `<h3>${T("You finished every lesson", "خلّصت كل الدروس")}</h3><p class="note">${T("Keep your streak with a hunt round.", "حافظ على تواصلك بجولة صيد.")}</p><div class="an-cta"><button class="btn primary" data-actab="hunt">${T("Play a round →", "العب جولة ←")}</button></div>`}
         </div>
-        <div class="profile-stats">
-          <div class="pstat"><div class="v">🔥 ${P.streak}</div><div class="k">${T("day streak", "أيام متواصلة")}</div>
-            <div class="week">${week.map(w => `<span class="${w.on ? "on" : ""}" title="${w.label}">${w.label}</span>`).join("")}</div></div>
-          <div class="pstat"><div class="v">${P.dayXp}/${DAILY_GOAL}</div><div class="k">${T("today's goal (XP)", "هدف اليوم (نقاط)")}</div>
-            <div class="xpbar sm"><span style="width:${Math.round(goal * 100)}%;background:var(--success)"></span></div>
-            <div class="note" style="font-size:11.5px;margin-top:4px">${goal >= 1 ? T("Goal reached 🎉", "حقّقت هدف اليوم 🎉") : T("Play a round or finish a lesson", "العب جولة أو أكمل درسًا")}</div></div>
-          <div class="pstat"><div class="v">${Object.keys(P.badges).length}/${BADGES.length}</div><div class="k">${T("badges", "الشارات")}</div></div>
-          <div class="pstat"><div class="v">${Object.keys(P.lessons).length}/${RULES.length}</div><div class="k">${T("lessons", "الدروس")}</div></div>
+        <div class="card acad-me">
+          <div class="am-head"><span class="profile-level">${L.ic}</span><div><b>${greeting()}</b><div class="note">${T(L.en, L.ar)} · <span class="ltr">${P.xp} XP</span></div></div>
+            <button class="btn sm ghost-btn" data-ac="name">${P.name ? T("Edit name", "تعديل الاسم") : T("Add your name", "أضف اسمك")}</button></div>
+          <div class="xpbar"><span style="width:${Math.round(L.pct * 100)}%"></span></div>
+          ${L.next ? `<div class="note am-next">${T(`${L.next.xp - P.xp} XP to ${L.next.en}`, `باقي ${L.next.xp - P.xp} نقطة لـ${L.next.ar}`)}</div>` : ""}
+          <div class="am-stats">
+            <div title="${T("day streak", "أيام متواصلة")}"><b>${P.streak}</b><small>${T("day streak", "أيام متواصلة")}</small></div>
+            <div><b>${P.dayXp}/${DAILY_GOAL}</b><small>${T("today's goal", "هدف اليوم")}</small></div>
+            <div><b>${Object.keys(P.badges).length}/${BADGES.length}</b><small>${T("badges", "الشارات")}</small></div>
+          </div>
         </div>
       </div>`;
+    const cnt = { lessons:`${done}/${RULES.length}`, badges:`${Object.keys(P.badges).length}/${BADGES.length}` };
+    document.querySelectorAll("[data-actab]").forEach(b => { const c = b.querySelector(".tab-n"); if (c && cnt[b.dataset.actab]) c.textContent = cnt[b.dataset.actab]; });
     document.querySelectorAll("[data-actab]").forEach(b => b.classList.toggle("active", b.dataset.actab === tab));
   }
 
@@ -193,15 +198,15 @@ export function initAcademy(ui){
   function boardHTML(){
     const list = loadBoard();
     if (!list.length) return "";
-    const medal = ["🥇", "🥈", "🥉", "4", "5"];
-    return `<div class="champ"><div class="label">🏆 ${T("Champions board", "لوحة الأبطال")}</div>
+    const medal = [tile("medal", "gold"), tile("medal", "silver"), tile("medal", "bronze"), "4", "5"];
+    return `<div class="champ"><div class="label">${glyph("trophy")} ${T("Champions board", "لوحة الأبطال")}</div>
       ${list.map((r, k) => `<div class="champ-row"><span class="m">${medal[k]}</span><span class="n">${esc(r.name)}</span><span class="note">${T(LEVELS_GAME[r.level].en, LEVELS_GAME[r.level].ar)} · ${r.score}/${r.total}</span><b class="ltr">${r.xp} XP</b></div>`).join("")}</div>`;
   }
 
   function huntHTML(){
     if (!game) return `
       <div class="card card-pad hunt-intro">
-        <div class="hunt-hero">🎯</div>
+        <div class="hunt-hero">${tile("target", "red")}</div>
         <h3>${T("Vulnerability Hunt", "صيد الثغرات")}</h3>
         <p class="note">${T("Each round has 10 short code snippets. Tap the vulnerable line, then name the flaw. Every challenge is checked by the CodeShield engine itself.",
           "كل جولة فيها ١٠ مقاطع كود قصيرة. اضغط على السطر المصاب، ثم حدّد نوع الثغرة. كل تحدٍّ يتحقّق منه محرك كودشيلد نفسه.")}</p>
@@ -211,20 +216,20 @@ export function initAcademy(ui){
             <span class="note">${L.size} ${T("lines", "أسطر")} · ${L.time}${T("s", " ث")}${L.flow ? ` · ${T("data flow", "تدفّق بيانات")}` : ""}</span>
             <span class="chip meta">×${L.mult} XP</span>
           </button>`).join("")}</div>
-        <p class="note" style="margin-top:10px">🔥 ${T("3 correct in a row = ×1.5 XP, 5 in a row = ×2. Faster answers earn a speed bonus.", "٣ إجابات صحيحة متتالية = ×١٫٥ نقاط، و٥ متتالية = ×٢. والإجابة الأسرع تكسبك نقاط سرعة إضافية.")}</p>
+        <p class="note" style="margin-top:10px">${glyph("flame")} ${T("3 correct in a row = ×1.5 XP, 5 in a row = ×2. Faster answers earn a speed bonus.", "٣ إجابات صحيحة متتالية = ×١٫٥ نقاط، و٥ متتالية = ×٢. والإجابة الأسرع تكسبك نقاط سرعة إضافية.")}</p>
         ${boardHTML()}
       </div>`;
     if (game.phase === "done") return `
       <div class="card card-pad hunt-intro">
-        <div class="hunt-hero">${game.score === game.qs.length ? "🏆" : game.score >= 7 ? "🎉" : "💪"}</div>
+        <div class="hunt-hero">${game.score === game.qs.length ? tile("trophy", "gold") : game.score >= 7 ? tile("party", "green") : tile("bolt", "navy")}</div>
         <h3>${T("Round complete", "انتهت الجولة")}</h3>
         <div class="round-stats">
           <div><b>${game.score}/${game.qs.length}</b><span>${T("fully correct", "إجابة كاملة")}</span></div>
           <div><b>${game.lineOk}/${game.qs.length}</b><span>${T("lines found", "سطر صحيح")}</span></div>
           <div><b class="ltr">+${game.xp}</b><span>XP</span></div>
-          <div><b>🔥 ${game.best}</b><span>${T("best streak", "أطول سلسلة")}</span></div>
+          <div><b>${glyph("flame")} ${game.best}</b><span>${T("best streak", "أطول سلسلة")}</span></div>
         </div>
-        ${game.rank ? `<p class="champ-new">🏆 ${T(`You're #${game.rank} on the champions board!`, `دخلت لوحة الأبطال في المركز ${game.rank}!`)}</p>` : ""}
+        ${game.rank ? `<p class="champ-new">${glyph("trophy")} ${T(`You're #${game.rank} on the champions board!`, `دخلت لوحة الأبطال في المركز ${game.rank}!`)}</p>` : ""}
         ${boardHTML()}
         ${game.newBadges.length ? `<p class="note">${T("New badges:", "شارات جديدة:")} ${game.newBadges.map(b => `${b.ic} ${T(b.en, b.ar)}`).join(" · ")}</p>` : ""}
         <div class="row" style="justify-content:center;margin-top:14px">
@@ -238,12 +243,12 @@ export function initAcademy(ui){
       <div class="card card-pad">
         <div class="hunt-top">
           <span class="chip meta">${T(L.en, L.ar)}</span>
-          <span class="note">${T("Question", "سؤال")} ${game.i + 1}/${game.qs.length} · <b class="ltr">${game.xp} XP</b>${game.streak >= 2 ? ` · <b class="streak">🔥 ${game.streak}${game.streak >= 5 ? " ×2" : game.streak >= 3 ? " ×1.5" : ""}</b>` : ""}</span>
+          <span class="note">${T("Question", "سؤال")} ${game.i + 1}/${game.qs.length} · <b class="ltr">${game.xp} XP</b>${game.streak >= 2 ? ` · <b class="streak">${glyph("flame")} ${game.streak}${game.streak >= 5 ? " ×2" : game.streak >= 3 ? " ×1.5" : ""}</b>` : ""}</span>
           <button class="btn sm" data-ac="quit">${T("Quit", "خروج")}</button>
         </div>
         <div class="timebar"><span id="huntTime" style="width:${res ? 0 : game.left / L.time * 100}%"></span></div>
         <p class="hunt-q">${game.phase === "line" ? T("1 · Tap the vulnerable line", "١ · اضغط على السطر المصاب")
-          : game.phase === "type" ? T("2 · What kind of flaw is it?", "٢ · ما نوع الثغرة؟") : (game.timeout ? T("⏰ Time's up", "⏰ انتهى الوقت") : "")}</p>
+          : game.phase === "type" ? T("2 · What kind of flaw is it?", "٢ · ما نوع الثغرة؟") : (game.timeout ? glyph("clock") + " " + T("Time's up", "انتهى الوقت") : "")}</p>
         <div class="hunt-code ltr">${q.lines.map((ln, k) => {
           const n = k + 1;
           const cls = res ? (n === q.answer ? "ok" : n === game.picked ? "bad" : "") : (n === game.picked ? "sel" : "");
@@ -255,7 +260,7 @@ export function initAcademy(ui){
           return `<button class="btn opt ${cls}" data-ac="type" data-rule="${id}" ${res ? "disabled" : ""}>${esc(ruleName(id))}</button>`; }).join("")}</div>` : ""}
         ${res ? `
           <div class="box ${game.picked === q.answer && game.chosen === q.rule ? "fix" : "lab"}" style="margin-top:14px">
-            ${game.lastGain ? `<div class="gain">+${game.lastGain} XP${game.lastSpeed ? ` · ⚡ ${T("speed", "سرعة")} +${game.lastSpeed}` : ""}${game.lastCombo > 1 ? ` · 🔥 ×${game.lastCombo}` : ""}</div>` : ""}
+            ${game.lastGain ? `<div class="gain">+${game.lastGain} XP${game.lastSpeed ? ` · ${glyph("bolt")} ${T("speed", "سرعة")} +${game.lastSpeed}` : ""}${game.lastCombo > 1 ? ` · ${glyph("flame")} ×${game.lastCombo}` : ""}</div>` : ""}
             <div class="label">${game.picked === q.answer && game.chosen === q.rule ? T("Correct! ", "إجابة صحيحة! ") : T("The answer: ", "الإجابة: ")}${esc(ruleName(q.rule))} — ${T("line", "سطر")} ${q.answer}${q.flow ? ` · ${T(`input enters on line ${f.flow.sourceLine}`, `المدخل يدخل في سطر ${f.flow.sourceLine}`)}` : ""}</div>
             <p>${esc(T(f.why_en, f.why_ar))}</p>
             <p style="margin-top:6px"><b>${T("Fix:", "الإصلاح:")}</b> ${esc(T(f.fix_en, f.fix_ar))}</p>
@@ -272,6 +277,8 @@ export function initAcademy(ui){
     if (ex){ const f = scanCode(ex.code, ex.lang).findings.find(x => x.ruleId === id); if (f && f.autoPatch) fixed = ex.code.split("\n").map((l, k) => k + 1 === f.line ? f.patch : l).join("\n"); }
     return { ex, safe, fixed };
   }
+  const SEV = { HIGH:["High", "عالية"], MEDIUM:["Medium", "متوسطة"], LOW:["Low", "منخفضة"] };
+  const sev = x => T(...(SEV[x] || [x, x]));
   function lessonsHTML(){
     const P = progress();
     if (lessonOpen){
@@ -281,7 +288,7 @@ export function initAcademy(ui){
       return `
         <div class="card card-pad lesson">
           <div class="row" style="justify-content:space-between"><button class="btn sm" data-ac="lessons">${T("← All lessons", "→ كل الدروس")}</button>
-            <span class="row"><span class="chip ${r.severity.toLowerCase()}">${r.severity}</span><span class="chip meta">${r.cwe}</span>${done ? `<span class="chip vstate verified">✓ ${T("Completed", "مكتمل")}</span>` : ""}</span></div>
+            <span class="row"><span class="chip ${r.severity.toLowerCase()}">${sev(r.severity)}</span><span class="chip meta">${r.cwe}</span>${done ? `<span class="chip vstate verified">✓ ${T("Completed", "مكتمل")}</span>` : ""}</span></div>
           <h3>${esc(T(r.en, r.ar))}</h3>
           <div class="lesson-sec"><div class="label">${T("What is it?", "ما هي؟")}</div><p>${esc(T(r.why_en, r.why_ar))}</p></div>
           ${d.ex ? `<div class="lesson-sec"><div class="label">${T("Vulnerable example", "مثال مصاب")}</div><div class="finding-code ltr">${esc(d.ex.code)}</div></div>` : ""}
@@ -300,9 +307,11 @@ export function initAcademy(ui){
           </div>` : ""}
         </div>`;
     }
-    return `<div class="lesson-grid">${RULES.map(r => `
+    const nDone = Object.keys(P.lessons).length;
+    return `<div class="lesson-head"><b>${T(`You've completed ${nDone} of ${RULES.length} lessons`, `أكملت ${nDone.toLocaleString("ar-SA")} من ${RULES.length.toLocaleString("ar-SA")} درس`)}</b><span class="note">${T("Each lesson: what it is, an example, the fix, and a quick check.", "كل درس فيه: وش هي الثغرة، ومثال، والإصلاح، واختبار سريع.")}</span><div class="an-bar"><span style="width:${Math.round(nDone / RULES.length * 100)}%"></span></div></div>
+    <div class="lesson-grid">${RULES.map(r => `
       <button class="card lesson-card ${P.lessons[r.id] ? "done" : ""}" data-ac="open" data-rule="${r.id}">
-        <span class="row" style="justify-content:space-between;width:100%"><span class="chip ${r.severity.toLowerCase()}">${r.severity}</span>${P.lessons[r.id] ? "✅" : "<span class='note'>+20 XP</span>"}</span>
+        <span class="row" style="justify-content:space-between;width:100%"><span class="chip ${r.severity.toLowerCase()}">${sev(r.severity)}</span>${P.lessons[r.id] ? `<span class="done-tag">✓ ${T("Done", "مكتمل")}</span>` : "<span class='note'>+20 XP</span>"}</span>
         <b>${esc(T(r.en, r.ar))}</b><span class="note ltr">${r.cwe}</span>
       </button>`).join("")}</div>`;
   }
@@ -316,7 +325,7 @@ export function initAcademy(ui){
     return `<div class="badge-grid">${BADGES.map(b => `
       <div class="card badge-card ${P.badges[b.id] ? "got" : ""}">
         <div class="badge-ic">${b.ic}</div><b>${esc(T(b.en, b.ar))}</b><span class="note">${esc(T(b.d_en, b.d_ar))}</span>
-        ${P.badges[b.id] ? `<span class="chip vstate verified">${T("Earned", "حصلت عليها")} · ${P.badges[b.id]}</span>` : `<span class="chip line">🔒 ${T("Locked", "مقفلة")}</span>`}
+        ${P.badges[b.id] ? `<span class="chip vstate verified">${T("Earned", "حصلت عليها")} · ${P.badges[b.id]}</span>` : `<span class="chip line">${glyph("lock")} ${T("Locked", "مقفلة")}</span>`}
       </div>`).join("")}</div>`;
   }
 

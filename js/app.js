@@ -1,3 +1,4 @@
+import { tile, glyph } from "./icons.js";
 /* CodeShield — user interface. */
 import { RULES } from "./rules.js";
 import { ENGINE_VERSION, detectLanguage, scanCode, scanProject, verifyFinding, summarize, securityScore, langFromPath } from "./engine.js";
@@ -81,29 +82,105 @@ function toast(msg){
 const sevLabel = s => T(s, { HIGH:"عالية", MEDIUM:"متوسطة", LOW:"منخفضة" }[s]);
 const ruleName = r => T(r.en, r.ar);
 
-function ring(score){
-  const c = 2 * Math.PI * 28, off = c * (1 - score / 100);
-  const col = score >= 80 ? "var(--success)" : score >= 50 ? "var(--warning)" : "var(--danger)";
-  return `<div class="ring"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28" fill="none" stroke-width="6"/>
-    <circle class="fg" cx="33" cy="33" r="28" fill="none" stroke-width="6" stroke-linecap="round" stroke="${col}" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg><b>${score}</b></div>`;
+/* security ring: the green arc (safe share) sweeps clockwise and the red arc (risk share)
+   sweeps the other way, both animated up to their value; the number counts along. */
+const RING_C = 2 * Math.PI * 28;
+const ringPrev = {};
+let scanFresh = false;
+const reduceMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function ring(){
+  return `<div class="ring ring2"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28" fill="none" stroke-width="6"/>
+    <circle class="safe" cx="33" cy="33" r="28" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 ${RING_C}"/>
+    <circle class="risk" cx="33" cy="33" r="28" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 ${RING_C}"/></svg><b>0</b></div>`;
+}
+/* one plain sentence under the ring so nobody has to ask "why 0?" */
+function scoreWhy(scan){
+  const s = scan.summary, open = s.total - s.verified;
+  const txt = !s.total ? T("No findings matched the active rules, so the score is 100.", "ما طابقت أي ثغرة القواعد الفعّالة، فالمؤشر 100.")
+    : !open ? T(`All ${s.total} flaws are closed by verified fixes, so the score is back to 100.`, `كل الثغرات (${s.total}) انسدّت بإصلاحات مُثبتة، فرجع المؤشر 100.`)
+    : T(`The score is ${scan.score} because ${open} flaw(s) are still open in ${scan.lines} lines (high severity weighs most). Every verified fix raises it.`,
+        `المؤشر ${scan.score} لأن فيه ${open} ثغرة مفتوحة في ${scan.lines} سطر، والعالية تخصم أكثر. كل إصلاح يُتحقَّق منه يرفعه.`);
+  return `<div class="score-why ${open ? "" : "ok"}">${glyph(open ? "chart" : "shieldok")}<span>${txt}</span></div>`;
+}
+/* the "0 → 100" moment after every fix is proven */
+function celebrate(from, n){
+  document.querySelector(".celebrate")?.remove();
+  const box = document.createElement("div");
+  box.className = "celebrate"; box.setAttribute("role", "status");
+  const cols = ["#2fb47a", "#3ccf8e", "#f5c451", "#ffffff", "#8fe3b9", "#1B8354"];
+  const bits = reduceMotion() ? "" : Array.from({ length:34 }, (_, i) =>
+    `<i style="--x:${(Math.random() * 2 - 1) * 260}px;--y:${-120 - Math.random() * 200}px;--r:${Math.random() * 720 - 360}deg;--d:${Math.random() * 0.25}s;background:${cols[i % cols.length]}"></i>`).join("");
+  box.innerHTML = `<div class="cel-card">${bits}${tile("trophy", "gold")}
+    <div class="cel-num"><span>${from}</span><b>→</b><strong>100</strong></div>
+    <h4>${T("Every fix proven", "كل الإصلاحات مُثبتة")}</h4>
+    <p>${T(`${n} fixes verified: each flaw failed on the original and passed on the fix.`, `تم إثبات ${n} إصلاح: كل ثغرة فشلت على الكود الأصلي ونجحت على الإصلاح.`)}</p>
+    <button class="btn primary sm" data-cel="close">${T("Great", "تمام")}</button></div>`;
+  document.body.appendChild(box);
+  requestAnimationFrame(() => box.classList.add("on"));
+  const close = () => { box.classList.remove("on"); setTimeout(() => box.remove(), 300); };
+  box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-cel]")) close(); });
+  setTimeout(close, 6000);
+}
+function drawRing(el, safe, grow){
+  const gap = safe > 0 && safe < 100 ? 3.2 : 0;
+  const g = Math.max(0, RING_C * safe / 100 * grow - gap), r = Math.max(0, RING_C * (100 - safe) / 100 * grow - gap);
+  el.querySelector(".safe").setAttribute("stroke-dasharray", `${g} ${RING_C}`);
+  el.querySelector(".risk").setAttribute("stroke-dasharray", `${r} ${RING_C}`);
+  el.querySelector("b").textContent = Math.round(safe * Math.min(1, grow * 1.0001));
+  el.classList.toggle("low", safe < 50); el.classList.toggle("full", safe >= 100 && grow >= 1);
+}
+function animateRing(el, from, to, fresh){
+  if (!el) return;
+  if (reduceMotion()){ drawRing(el, to, 1); return; }
+  const dur = fresh ? 1300 : 900, t0 = performance.now(), ease = k => 1 - Math.pow(1 - k, 3);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = ease(k);
+    if (fresh) drawRing(el, to, e); else drawRing(el, from + (to - from) * e, 1);
+    if (k < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function countUp(root){
+  root.querySelectorAll("[data-count]").forEach(n => {
+    const to = Number(n.dataset.count) || 0;
+    if (reduceMotion() || !to){ n.textContent = to; return; }
+    const t0 = performance.now(), dur = 900;
+    const step = now => { const k = Math.min(1, (now - t0) / dur); n.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    n.textContent = 0; requestAnimationFrame(step);
+  });
+}
+/* reveal a fresh result list one item at a time */
+function staggerIn(nodes, start = 0){
+  if (reduceMotion()) return;
+  [...nodes].forEach((n, i) => { n.style.animationDelay = Math.min(start + i * 90, 1800) + "ms"; n.classList.add("rv"); });
 }
 
 function renderSummary(el, scan){
-  const s = scan ? scan.summary : { total:0, HIGH:0, MEDIUM:0, LOW:0, verified:0 };
+  const nca = document.getElementById(el.id + "Nca");
+  if (!scan){ el.innerHTML = ""; if (nca) nca.innerHTML = ""; return; }
+  const s = scan.summary, key = el.id + "|" + scan.source + "|" + scan.label + "|" + scan.lines, prev = ringPrev[el.id];
+  const fresh = scanFresh || !prev || prev.key !== key;
   el.innerHTML = `
-    <div class="sum score" title="${T("Approximate score: open findings lower it, verified fixes restore it.", "مؤشر تقريبي: الثغرات المفتوحة تخفضه، والإصلاحات المُتحقَّقة ترفعه.")}">${scan ? ring(scan.score) : ring(100)}<div class="k">${T("Security score", "مؤشر الأمان")}</div></div>
-    <div class="sum"><div class="v">${scan ? scan.lines : 0}</div><div class="k">${T("Lines scanned", "أسطر مفحوصة")}</div></div>
-    <div class="sum high"><div class="v">${s.HIGH}</div><div class="k">${T("High", "عالية")}</div></div>
-    <div class="sum med"><div class="v">${s.MEDIUM + s.LOW}</div><div class="k">${T("Medium / low", "متوسطة / منخفضة")}</div></div>
-    <div class="sum ok"><div class="v">${s.verified}</div><div class="k">${T("Fixes verified", "إصلاحات مُتحقَّقة")}</div></div>
-    ${scan ? ncaPanelHTML(scan.findings) : ""}`;
+    <div class="sum score" title="${T("Approximate score: open findings lower it, verified fixes restore it.", "مؤشر تقريبي: الثغرات المفتوحة تخفضه، والإصلاحات المُتحقَّقة ترفعه.")}">${ring()}<div class="k">${T("Security score", "مؤشر الأمان")} <span class="ring-legend"><i class="g"></i>${T("safe", "آمن")} <i class="r"></i>${T("risk", "خطر")}</span></div></div>
+    <div class="sum"><div class="v" data-count="${scan.lines}">${scan.lines}</div><div class="k">${T("Lines scanned", "أسطر مفحوصة")}</div></div>
+    <div class="sum high"><div class="v" data-count="${s.HIGH}">${s.HIGH}</div><div class="k">${T("High", "عالية")}</div></div>
+    <div class="sum med"><div class="v" data-count="${s.MEDIUM + s.LOW}">${s.MEDIUM + s.LOW}</div><div class="k">${T("Medium / low", "متوسطة / منخفضة")}</div></div>
+    <div class="sum ok"><div class="v" data-count="${s.verified}">${s.verified}</div><div class="k">${T("Fixes verified", "إصلاحات مُتحقَّقة")}</div></div>
+    ${scoreWhy(scan)}
+`;
+  const ringEl = el.querySelector(".ring2");
+  if (fresh){ animateRing(ringEl, 0, scan.score, true); countUp(el); staggerIn(el.children); }
+  else if (prev.score !== scan.score) animateRing(ringEl, prev.score, scan.score, false);
+  else drawRing(ringEl, scan.score, 1);
+  ringPrev[el.id] = { key, score:scan.score };
+  if (nca) nca.innerHTML = ncaPanelHTML(scan.findings); else el.insertAdjacentHTML("beforeend", ncaPanelHTML(scan.findings));
 }
 
 /* NCA ECC-2:2024 alignment overview for the current scan */
 function ncaPanelHTML(findings){
   const rows = ncaSummary(findings), ok = rows.filter(r => r.status !== "open").length;
   return `<div class="nca-panel">
-    <div class="nca-head"><b>🇸🇦 ${T("Alignment with NCA controls", "التوافق مع ضوابط الهيئة الوطنية للأمن السيبراني")} <span class="ltr">ECC-2:2024</span></b>
+    <div class="nca-head"><b>${glyph("shieldok")} ${T("Alignment with NCA controls", "التوافق مع ضوابط الهيئة الوطنية للأمن السيبراني")} <span class="ltr">ECC-2:2024</span></b>
       <span class="nca-score">${ok} / ${rows.length} ${T("controls with no open findings", "ضوابط بدون ملاحظات مفتوحة")}</span></div>
     <div class="nca-grid">${rows.map(r => `<div class="nca-c ${r.status}" title="${esc(r.en)}">
       <span class="ltr">${r.id}</span><small>${esc(T(r.en, r.ar))}</small>
@@ -148,7 +225,7 @@ function labHTML(f){
       <div class="row">
         <button class="btn primary sm" data-action="verify" data-fid="${f.id}">${T("▶ Run verification", "▶ شغّل التحقق")}</button>
         ${f.autoPatch ? `<button class="btn sm" data-action="reset" data-fid="${f.id}">${T("Reset fix", "استرجع الإصلاح المقترح")}</button>` : ""}
-        <button class="btn sm" data-action="copy-fix" data-fid="${f.id}">📋 ${T("Copy fixed code", "انسخ الكود المعدَّل")}</button>
+        <button class="btn sm" data-action="copy-fix" data-fid="${f.id}">${glyph("copy")} ${T("Copy fixed code", "انسخ الكود المعدَّل")}</button>
       </div>
       <div class="proof-steps">
         <div class="pstep ${s1}"><b>1 · ${T("Check on original", "الفحص على الأصل")}</b><span class="st">${st1}</span></div>
@@ -168,7 +245,7 @@ function labHTML(f){
 function attackHTML(f){
   const a = ATTACKS[f.ruleId]; if (!a) return "";
   return `<div class="box attack">
-    <div class="label">⚔ ${T("How would an attacker use this?", "كيف يستغلها المهاجم؟")}</div>
+    <div class="label">${glyph("sword")} ${T("How would an attacker use this?", "كيف يستغلها المهاجم؟")}</div>
     <div class="attack-in"><span>${T("Attacker sends", "المهاجم يرسل")}</span><code class="ltr">${esc(a.input)}</code></div>
     <p>${esc(T(a.en, a.ar))}</p>
     <div class="attack-note">${T("Teaching example — never test on systems you don't own.", "مثال تعليمي — لا تجرّبه أبدًا على أنظمة ما تملكها.")}</div>
@@ -197,9 +274,9 @@ const filterEmpty = () => `<div class="empty"><div class="big">⌕</div>${T("No 
 function priorityHTML(scan){
   const open = sortF(scan.findings.filter(f => !(f.verify && f.verify.status === "verified")));
   if (!scan.findings.length) return "";
-  if (!open.length) return `<div class="priority done">🎉 ${T("Every fix in this scan is verified.", "كل الإصلاحات في هذا الفحص مُتحقَّق منها.")}</div>`;
+  if (!open.length) return `<div class="priority done">${glyph("shieldok")} ${T("Every fix in this scan is verified.", "كل الإصلاحات في هذا الفحص مُتحقَّق منها.")}</div>`;
   return `<div class="priority">
-    <div class="label">🎯 ${T("Fix these first", "ابدأ بهذول أول")}</div>
+    <div class="label">${glyph("target")} ${T("Fix these first", "ابدأ بهذول أول")}</div>
     <ol>${open.slice(0, 3).map(f => `<li><button class="prio-item" data-action="jump" data-fid="${f.id}">
       <span class="chip ${f.severity.toLowerCase()}">${sevLabel(f.severity)}</span>
       <span class="prio-name">${esc(T(f.name_en, f.name_ar))}</span>
@@ -217,7 +294,7 @@ function findingHTML(f, open){
       <span class="finding-meta">
         <span class="chip ${f.severity.toLowerCase()}">${sevLabel(f.severity)}</span>
         <span class="chip meta">${f.cwe}</span>
-        ${ncaFor(f.ruleId).slice(0, 1).map(c => `<span class="chip nca" title="${esc(NCA_DOC + " " + c.id + ": " + c.en)}">🇸🇦 NCA ${c.id}</span>`).join("")}
+        ${ncaFor(f.ruleId).slice(0, 1).map(c => `<span class="chip nca" title="${esc(NCA_DOC + " " + c.id + ": " + c.en)}">NCA ${c.id}</span>`).join("")}
         <span class="chip line">${T("line", "سطر")} ${f.line}</span>
         ${f.flow ? `<span class="chip flow">⇢ ${f.flow.sourceFile ? T("cross-file flow", "تدفّق بين الملفات") : (f.flow.via || []).length ? T("cross-function flow", "تدفّق بين الدوال") : T("data flow", "تدفّق بيانات")}</span>` : ""}
         ${vChip(f)}
@@ -237,7 +314,7 @@ function findingHTML(f, open){
         </div>` : `<div class="code-label">${T("Vulnerable line", "السطر المصاب")}</div>`}
       <div class="finding-code">${esc(f.snippet)}</div>
       <p class="why">${esc(T(f.why_en, f.why_ar))}</p>
-      <button class="btn soft sm lesson-link" data-go="learn" data-ac="open" data-rule="${f.ruleId}">📘 ${T("Learn this vulnerability in the Academy", "تعلّم هذه الثغرة في الأكاديمية")}</button>
+      <button class="btn soft sm lesson-link" data-go="learn" data-ac="open" data-rule="${f.ruleId}">${glyph("book")} ${T("Learn this vulnerability in the Academy", "تعلّم هذه الثغرة في الأكاديمية")}</button>
       ${attackHTML(f)}
       ${ncaBoxHTML(f.ruleId)}
       <div class="box fix"><div class="label">${T("Suggested fix", "الإصلاح المقترح")}</div><p>${esc(T(f.fix_en, f.fix_ar))}</p></div>
@@ -261,11 +338,27 @@ function openIds(container){ return new Set([...container.querySelectorAll(".fin
 function renderScanFindings(){
   const box = $("scanFindings"), scan = state.scans.scan;
   renderSummary($("scanSummary"), scan);
-  if (!scan){ box.innerHTML = `<div class="empty"><div class="big">⌘</div>${T("Paste code, or load a sample, then press Scan code.", "الصق كودًا، أو حمّل مثالًا، ثم اضغط «افحص الكود».")}</div>`; return; }
-  if (!scan.findings.length){ box.innerHTML = `<div class="empty"><div class="big">✓</div>${T("No flaw matched the active rules.<br>Remember: the engine works line by line.", "لم تطابق أي ثغرة القواعد الفعّالة.<br>تذكّر: يعمل المحرك سطرًا بسطر.")}</div>`; return; }
+  if (!scan){ box.innerHTML = `<div class="empty start">
+    <div class="start-ic"><svg viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></div>
+    <b>${T("Paste your code, then press Scan", "الصق كودك في المربع، واضغط «افحص الكود»")}</b>
+    <p>${T("No code handy? Try a ready example. One click scans it:", "ما عندك كود؟ جرّب مثال جاهز، ضغطة وحدة ويتفحص:")}</p>
+    <div class="start-samples">
+      <button class="btn soft sm" data-sample="python">Python</button>
+      <button class="btn soft sm" data-sample="javascript">JavaScript</button>
+      <button class="btn soft sm" data-sample="php">PHP</button>
+      <button class="btn outline sm" data-sample="challenge">${T("Judge challenge", "تحدّي الحكم")}</button>
+    </div></div>`; return; }
+  if (!scan.findings.length){ box.innerHTML = `<div class="empty"><div class="big">${tile("shieldok","green")}</div>${T("No flaw matched the active rules.<br>Remember: the engine works line by line.", "لم تطابق أي ثغرة القواعد الفعّالة.<br>تذكّر: يعمل المحرك سطرًا بسطر.")}</div>`; return; }
   const open = openIds(box), first = !open.size;
   const shown = applyFilter(scan.findings, "scan");
   box.innerHTML = priorityHTML(scan) + shareBar(scan) + filterBar("scan", scan.findings, shown) + fixBar("scan", null, scan) + `<div class="findings">${shown.length ? sortF(shown).map((f, i) => findingHTML(f, first ? i === 0 : open.has(f.id))).join("") : filterEmpty()}</div>`;
+  if (scanFresh){
+    const blocks = [...box.children].filter(n => !n.classList.contains("findings"));
+    staggerIn(blocks, 450);
+    staggerIn(box.querySelectorAll(".findings > .finding"), 450 + blocks.length * 90);
+    const nca = $("scanSummaryNca"); if (nca) staggerIn(nca.children, 300);
+    scanFresh = false;
+  }
 }
 
 /* "download the fixed file" strip — active once at least one fix is verified */
@@ -311,7 +404,8 @@ function renderRepo(){
         ${fixBar("repo", file, scan)}
         <div class="findings">${byFile[file].map(f => findingHTML(f, open.has(f.id))).join("")}</div>
       </details>`).join("")
-    : scan.findings.length ? filterEmpty() : `<div class="card empty"><div class="big">✓</div>${T("No flaw matched the active rules in this repository.", "لم تطابق أي ثغرة القواعد الفعّالة في هذا المستودع.")}</div>`}`;
+    : scan.findings.length ? filterEmpty() : `<div class="card empty"><div class="big">${tile("shieldok","green")}</div>${T("No flaw matched the active rules in this repository.", "لم تطابق أي ثغرة القواعد الفعّالة في هذا المستودع.")}</div>`}`;
+  el.insertAdjacentHTML("beforeend", `<div id="repoSummaryNca"></div>`);
   renderSummary($("repoSummary"), scan);
 }
 
@@ -344,6 +438,9 @@ function runScan(){
   const names = { python:"Python", javascript:"JavaScript", php:"PHP", ruby:"Ruby", shell:"Shell" };
   state.scans.scan = buildScan("paste", `${names[lang]} · ${res.lineCount} ${T("lines", "سطر")}`, res.findings, res.lineCount, { lang, code });
   $("scanFindings").innerHTML = "";
+  scanFresh = true;
+  const shell = $("codeShell");
+  if (shell && !reduceMotion()){ shell.classList.remove("scanning"); void shell.offsetWidth; shell.classList.add("scanning"); setTimeout(() => shell.classList.remove("scanning"), 1000); }
   renderScanFindings();
   persist(state.scans.scan);
   track("scan");
@@ -490,9 +587,11 @@ document.addEventListener("click", e => {
   } else if (act === "verify-all"){
     const scan = state.scans[a.dataset.target];
     if (!scan || !scan.findings.length){ toast(T("Scan some code first.", "افحص كودًا أولًا.")); return; }
+    const before = scan.score;
     scan.findings.forEach(f => { if (verifyFinding(f).status === "verified") track("verify", { key:fkey(scan, f) }); });
     refreshScan(scan);
     a.dataset.target === "scan" ? renderScanFindings() : renderRepo();
+    if (before < 100 && scan.score === 100) setTimeout(() => celebrate(before, scan.summary.verified), 950);
     persist(scan);
     toast(T(`${scan.summary.verified} of ${scan.summary.total} fixes verified.`, `تم التحقق من ${scan.summary.verified} من ${scan.summary.total} إصلاحات.`));
   } else if (act === "pdf"){
@@ -597,7 +696,7 @@ async function renderDashboard(){
       <td>${r.summary.total}</td><td style="color:var(--danger)">${r.summary.HIGH}</td>
       <td style="color:var(--success)">${r.findings.filter(f => f.status === "verified").length}</td><td><b>${r.score}</b></td>
       <td><button class="btn danger sm" data-action="del-scan" data-id="${r.id}">${T("Delete", "حذف")}</button></td></tr>`).join("")}
-    </tbody></table>` : `<div class="empty"><div class="big">🗂️</div>${T("No scans yet. Every scan you run is saved here.", "لا توجد فحوصات بعد. كل فحص تشغّله يُحفظ هنا.")}</div>`;
+    </tbody></table>` : `<div class="empty"><div class="big">${tile("folder", "navy")}</div>${T("No scans yet. Every scan you run is saved here.", "لا توجد فحوصات بعد. كل فحص تشغّله يُحفظ هنا.")}</div>`;
 }
 
 /* ---------------- rules catalog ---------------- */
@@ -607,7 +706,7 @@ function ncaBoxHTML(ruleId){
   const list = ncaFor(ruleId);
   if (!list.length) return "";
   return `<div class="box nca-box">
-    <div class="label">🇸🇦 ${T("Saudi NCA controls (ECC-2:2024)", "ضوابط الهيئة الوطنية للأمن السيبراني (ECC-2:2024)")}</div>
+    <div class="label">${glyph("shieldok")} ${T("Saudi NCA controls (ECC-2:2024)", "ضوابط الهيئة الوطنية للأمن السيبراني (ECC-2:2024)")}</div>
     ${list.map(c => `<p><b class="ltr">${c.id}</b> · ${esc(T(c.en, c.ar))}</p>`).join("")}
     <p class="note">${T("Alignment reference only; it does not certify compliance. Arabic lines are explanatory translations.", "للإرشاد فقط ولا يُعد شهادة امتثال. والنص العربي ترجمة توضيحية للضابط.")}</p>
   </div>`;
@@ -764,7 +863,7 @@ const b64url = s => { const b = new TextEncoder().encode(s); let bin = ""; for (
 const unb64url = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
 function shareBar(scan){
   if (!scan || scan.source !== "paste") return "";
-  return `<div class="sharebar"><button class="btn soft sm" data-action="share-scan">🔗 ${T("Share this scan", "شارك هذا الفحص")}</button>
+  return `<div class="sharebar"><button class="btn soft sm" data-action="share-scan">${glyph("link")} ${T("Share this scan", "شارك هذا الفحص")}</button>
     <span class="note">${T("The code goes inside the link itself, not to any server. Don't share it if the code holds real secrets.", "الكود ينحط داخل الرابط نفسه، ما يروح لأي خادم. لا تشاركه إذا الكود فيه أسرار حقيقية.")}</span></div>`;
 }
 function shareScan(){
@@ -853,7 +952,7 @@ function renderChecklist(){
     <div class="card card-pad check-progress">
       <div class="row" style="justify-content:space-between"><b>${T(`${done} of ${all.length} checked`, `${done} من ${all.length} جاهزة`)}</b><span class="note">${pct}%</span></div>
       <div class="stack" style="margin-top:8px"><span style="width:${pct}%;background:${pct === 100 ? "var(--success)" : "var(--accent)"}"></span></div>
-      ${pct === 100 ? `<p style="margin-top:8px;color:var(--success);font-weight:700">🎉 ${T("Ready to launch!", "جاهز للنشر!")}</p>` : ""}
+      ${pct === 100 ? `<p style="margin-top:8px;color:var(--success);font-weight:700">${glyph("shieldok")} ${T("Ready to launch!", "جاهز للنشر!")}</p>` : ""}
     </div>
     ${CHECKS.map(g => `<div class="card card-pad check-group"><h3>${T(g.group[0], g.group[1])}</h3>
       ${g.items.map(i => `<label class="check-item${ticks[i.id] ? " on" : ""}"><input type="checkbox" data-check="${i.id}" ${ticks[i.id] ? "checked" : ""}>
@@ -886,6 +985,10 @@ $("clearBtn").addEventListener("click", () => { $("codeInput").value = ""; state
 $("sampleSel").addEventListener("change", e => {
   const k = e.target.value; if (!k) return;
   $("codeInput").value = SAMPLES[k]; $("langHint").value = k === "challenge" ? "python" : k; e.target.value = ""; runScan();
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-sample]"); if (!b) return;
+  const sel = $("sampleSel"); sel.value = b.dataset.sample; sel.dispatchEvent(new Event("change"));
 });
 $("codeInput").addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runScan(); });
 $("repoBtn").addEventListener("click", runRepo);
@@ -950,10 +1053,10 @@ function renderHomeProgress(){
       <div class="profile-level">${L.ic}</div>
       <div style="flex:1;min-width:0">
         <b>${P.name ? T(`Welcome back, ${esc(P.name)}`, `أهلًا ${esc(P.name)}`) : T("Your progress", "تقدّمك")}</b>
-        <div class="note">${T(L.en, L.ar)} · <span class="ltr">${P.xp} XP</span> · 🔥 ${P.streak} ${T("days", "يوم")} · ${Object.keys(P.badges).length} ${T("badges", "شارة")}</div>
+        <div class="note">${T(L.en, L.ar)} · <span class="ltr">${P.xp} XP</span> · ${glyph("flame")} ${P.streak} ${T("days", "يوم")} · ${Object.keys(P.badges).length} ${T("badges", "شارة")}</div>
         <div class="xpbar"><span style="width:${Math.round(L.pct * 100)}%"></span></div>
       </div>
-      <button class="btn primary" data-go="learn">🎯 ${T("Play Vulnerability Hunt", "العب صيد الثغرات")}</button>
+      <button class="btn primary" data-go="learn">${glyph("target")} ${T("Play Vulnerability Hunt", "العب صيد الثغرات")}</button>
     </div>`;
 }
 
@@ -1021,3 +1124,7 @@ loadProgress().then(async () => {
 
 /* exposed for debugging in the console */
 window.CodeShield = { state, RULES };
+
+/* About › Architecture: the same 3D icon tiles as the rest of the site */
+const ARCH_IC = [["code", "navy"], ["flow", "green"], ["wrench", "amber"], ["flask", "teal"], ["chart", "purple"]];
+document.querySelectorAll(".arch-node .ic").forEach((n, i) => { if (ARCH_IC[i]) n.innerHTML = tile(...ARCH_IC[i]); });
