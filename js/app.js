@@ -885,7 +885,7 @@ $("scanBtn").addEventListener("click", runScan);
 $("clearBtn").addEventListener("click", () => { $("codeInput").value = ""; state.scans.scan = null; renderScanFindings(); });
 $("sampleSel").addEventListener("change", e => {
   const k = e.target.value; if (!k) return;
-  $("codeInput").value = SAMPLES[k]; $("langHint").value = k; e.target.value = ""; runScan();
+  $("codeInput").value = SAMPLES[k]; $("langHint").value = k === "challenge" ? "python" : k; e.target.value = ""; runScan();
 });
 $("codeInput").addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runScan(); });
 $("repoBtn").addEventListener("click", runRepo);

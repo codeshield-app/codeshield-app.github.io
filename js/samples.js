@@ -1,5 +1,21 @@
 /* Intentionally vulnerable sample code for demos. Do not copy into real projects. */
 export const SAMPLES = {
+challenge: `from flask import Flask, request, redirect
+import hashlib
+
+app = Flask(__name__)
+SECRET_KEY = "sk_live_9f2aB71xQ"
+
+def find_user(uid):
+    sql = "SELECT * FROM users WHERE id=" + uid
+    return db.execute(sql)
+
+@app.route("/login")
+def login():
+    pw = hashlib.md5(request.form["pw"].encode()).hexdigest()
+    nxt = request.args.get("next")
+    return redirect(nxt)
+`,
 python: `import hashlib, pickle, os, subprocess, requests, random, tempfile
 from flask import Flask, request, redirect, render_template_string
 
