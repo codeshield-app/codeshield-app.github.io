@@ -5,6 +5,7 @@ import { tile, glyph } from "./icons.js";
    3) A local "hall of fame": Vulnerability Hunt rounds played on THIS device can be saved with a name.
       Scores stay in this browser's localStorage only. */
 import { scanCode, verifyFinding, securityScore } from "./engine.js";
+import { confirmBox } from "./ui.js";
 
 const SITE = "codeshield-sa.netlify.app";
 /* QR for https://codeshield-sa.netlify.app (generated with Core Image, error level M, decoded back to check) */
@@ -173,8 +174,8 @@ export function initBooth({ T, esc, go }){
     if (toScreen) go(toScreen);
     if (isOn()){ showPill(); armIdle(); }
   }
-  function exit(){
-    if (!confirm(T("Leave booth mode on this device?", "تبين تطلعين من وضع المعرض على هذا الجهاز؟"))) return;
+  async function exit(){
+    if (!(await confirmBox({ title:T("Booth mode", "وضع المعرض"), text:T("Leave booth mode on this device?", "تبين تطلعين من وضع المعرض على هذا الجهاز؟"), ok:T("Leave", "خروج") }))) return;
     ls.del(FLAG); hidePill(); clearTimeout(idleTimer); close("home");
   }
 
@@ -225,7 +226,7 @@ export function initBooth({ T, esc, go }){
     if (e.key === "f" || e.key === "F"){ try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (err) {} }
     if (e.key === "Escape" && e.shiftKey) exit();
     // Shift+Backspace clears the board (for the presenter only)
-    if (e.key === "Backspace" && e.shiftKey && confirm(T("Clear the booth hall of fame?", "تبين تمسحين لوحة الأبطال؟"))){ ls.del(BOARD); renderBoard(); }
+    if (e.key === "Backspace" && e.shiftKey) confirmBox({ title:T("Hall of fame", "لوحة الأبطال"), text:T("Clear the booth hall of fame?", "تبين تمسحين لوحة الأبطال؟"), ok:T("Clear", "مسح"), danger:true }).then(y => { if (y){ ls.del(BOARD); renderBoard(); } });
   });
   document.addEventListener("visibilitychange", () => { if (el){ if (document.hidden) runId++; else loop(); } });
 

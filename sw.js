@@ -1,10 +1,11 @@
 /* CodeShield — service worker: lets the app open and scan offline (e.g. on a weak exhibition network).
    App files are cached; GitHub requests always go to the network. */
-const VERSION = "codeshield-v0.8.3";
+const VERSION = "codeshield-v0.10.1";
 const APP = [
   "./", "index.html", "css/style.css", "icon.svg", "manifest.webmanifest", "og-image-v3.jpg",
   "js/app.js", "js/engine.js", "js/rules.js", "js/tests.js", "js/patch.js", "js/taint.js",
-  "js/db.js", "js/github.js", "js/report.js", "js/samples.js", "js/benchmark.js", "js/export.js", "js/progress.js", "js/academy.js", "js/attacks.js", "js/booth.js", "js/nca.js", "js/interproc.js", "js/pilot.js", "js/videos.js", "js/icons.js"
+  "js/db.js", "js/github.js", "js/report.js", "js/samples.js", "js/benchmark.js", "js/export.js", "js/progress.js", "js/academy.js", "js/attacks.js", "js/booth.js", "js/nca.js", "js/interproc.js", "js/pilot.js", "js/videos.js", "js/icons.js",
+  "js/ui.js", "js/editor.js", "js/ruledocs.js", "js/tts.js", "js/home.js"
 ];
 
 self.addEventListener("install", e => {
@@ -25,6 +26,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (url.origin !== location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;   // optional read-aloud function: never cached
   // app files: network first (so updates arrive), cache as fallback when offline
   e.respondWith(fetch(e.request).then(r => {
     if (r.ok){ const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }

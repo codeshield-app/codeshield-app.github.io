@@ -1,15 +1,15 @@
 <!--
   CodeShield — Find it, fix it, prove it.
   © 2026 Lamis Alanazi. All rights reserved.
-  v0.7 — rules + cross-function / cross-file data-flow tracking + NCA ECC-2:2024 mapping + Proof Lab + project scan + local history + SARIF + offline. Runs fully in the browser.
+  v0.9 — redesigned UI. Engine v0.7 — rules + cross-function / cross-file data-flow tracking + NCA ECC-2:2024 mapping + Proof Lab + project scan + local history + SARIF + offline. Runs fully in the browser.
 -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- Security: scripts only from this site; network only to GitHub (for repository scans) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Security: scripts only from this site; network only to GitHub (repository scans); YouTube only inside the privacy-enhanced player -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#111927">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +17,7 @@
 <meta name="author" content="Lamis Alanazi">
 <meta name="description" content="كودشيلد: يكتشف الثغرات الأمنية في الكود، ويقترح الإصلاح، ويثبت أن الإصلاح سدّ الثغرة — بالكامل داخل متصفحك.">
 <title>CodeShield — اكتشفها، أصلحها، أثبت الإصلاح</title>
-<!-- Link previews (WhatsApp, Telegram, X, LinkedIn, iMessage…) -->
+<!-- Link previews (messaging and social apps) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CodeShield">
 <meta property="og:locale" content="ar_SA">
@@ -43,221 +43,312 @@
 </head>
 <body>
 <a class="skip-link" href="#main" data-en="Skip to content">تخطَّ إلى المحتوى</a>
-<div class="grid-bg"></div>
+<div class="bg-fx" aria-hidden="true"><div class="grid-bg"></div><div class="glow g1"></div><div class="glow g2"></div></div>
 
-<header>
-  <button class="logo" data-go="home" aria-label="CodeShield">
-    <span class="logo-mark"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#111927"/><path d="M170 150L74 256l96 106M342 150l96 106-96 106" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><path d="M196 262l44 44 84-92" fill="none" stroke="#22C55E" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="logo-text">CODE<span>SHIELD</span></span>
-  </button>
-  <nav id="nav">
-    <button class="nav-btn" data-go="home" data-en="Home">الرئيسية</button>
-    <button class="nav-btn" data-go="scanner" data-en="Live Scanner">الفاحص المباشر</button>
-    <button class="nav-btn" data-go="github" data-en="Scan a project">فحص مشروع</button>
-    <button class="nav-btn" data-go="learn" data-en="Academy">الأكاديمية</button>
-    <button class="nav-btn" data-go="dashboard" data-en="Scan history">سجل الفحوصات</button>
-    <button class="nav-btn" data-go="rules" data-en="Rules">القواعد</button>
-    <button class="nav-btn" data-go="checklist" data-en="Pre-launch">قبل النشر</button>
-    <button class="nav-btn" data-go="about" data-en="About">عن المشروع</button>
-  </nav>
-  <div class="header-actions">
-    <button class="icon-btn" id="langBtn" title="Language / اللغة" aria-label="Language / اللغة">EN</button>
-    <button class="icon-btn" id="themeBtn" title="Theme / المظهر" aria-label="Theme / المظهر">◐</button>
-    <button class="icon-btn menu-btn" id="menuBtn" aria-label="القائمة" data-aria-en="Menu">☰</button>
+<header class="site">
+  <div class="hdr-in">
+    <button class="logo" data-go="home" aria-label="CodeShield">
+      <span class="logo-mark"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#111927"/><path d="M170 150L74 256l96 106M342 150l96 106-96 106" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><path d="M196 262l44 44 84-92" fill="none" stroke="#22C55E" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="logo-text">CODE<span>SHIELD</span></span>
+    </button>
+    <nav id="nav" aria-label="الأقسام" data-aria-en="Sections">
+      <span class="nav-ind" aria-hidden="true"></span>
+      <button class="nav-btn" data-go="home"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></svg></span><span data-en="Home">الرئيسية</span></button>
+      <button class="nav-btn" data-go="scanner"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span><span data-en="Live Scanner">الفاحص المباشر</span></button>
+      <button class="nav-btn" data-go="github"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span data-en="Scan a project">فحص مشروع</span></button>
+      <button class="nav-btn" data-go="learn"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5"/></svg></span><span data-en="Academy">الأكاديمية</span></button>
+      <button class="nav-btn" data-go="dashboard"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg></span><span data-en="Dashboard">لوحة المؤشرات</span></button>
+      <button class="nav-btn" data-go="rules"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><span data-en="Rules">القواعد</span></button>
+      <button class="nav-btn" data-go="checklist"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg></span><span data-en="Pre-launch">قبل النشر</span></button>
+      <button class="nav-btn" data-go="about"><span class="nb-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg></span><span data-en="About">عن المشروع</span></button>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn" id="langBtn" title="Language / اللغة" aria-label="Language / اللغة">EN</button>
+      <button class="icon-btn" id="themeBtn" title="Theme / المظهر" aria-label="Theme / المظهر">◐</button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="القائمة" data-aria-en="Menu" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    </div>
   </div>
 </header>
+<div class="nav-scrim" id="navScrim" aria-hidden="true"></div>
 
 <main id="main" tabindex="-1">
 <!-- =============================== HOME =============================== -->
-<section id="home" class="screen active"><div class="container home3">
-  <div class="h3-hero">
-    <div class="h3-pill"><span class="dot"></span><span data-en="Aligned with the Saudi NCA controls<span class=&quot;ecc&quot;> · <bdi>ECC-2:2024</bdi></span>">متوافق مع ضوابط الهيئة الوطنية للأمن السيبراني<span class="ecc"> · <bdi>ECC-2:2024</bdi></span></span></div>
-    <h1 class="h3-title" data-en="Find security flaws in your code,<br>and <em>prove</em> the fix works.">اكتشف ثغرات الكود،<br><em>وأثبت</em> إن إصلاحها نجح.</h1>
-    <p class="h3-lead" data-en="CodeShield scans your code, explains every flaw in Arabic, links it to the Saudi NCA controls, and re-checks each fix. It runs entirely inside your browser.">كودشيلد يفحص الكود، ويشرح كل ثغرة بالعربي مربوطة بضوابط الهيئة الوطنية للأمن السيبراني، ويعيد فحص كل إصلاح ليثبت إنه نجح. ويشتغل بالكامل داخل متصفحك.</p>
-    <div class="h3-cta">
-      <button class="btn primary lg" data-go="scanner" data-en="Scan your code →">افحص كودك الآن ←</button>
-      <button class="btn outline lg" id="demoBtn" data-en="Guided demo">جولة تعريفية</button>
-    </div>
-    <div class="h3-trust"><span data-en="No account">بدون حساب</span><i></i><span data-en="Works offline">يشتغل بدون إنترنت</span><i></i><span data-en="Your code stays on your device">كودك ما يطلع من جهازك</span></div>
-  </div>
-
-  <div class="h3-shot" aria-hidden="true">
-    <div class="shot-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">codeshield-sa.netlify.app</span></div>
-    <div class="shot-body">
-      <div class="shot-side">
-        <div class="shot-sum">
-          <div><b>٣</b><small>ثغرات</small></div>
-          <div><b class="r">٢</b><small>عالية</small></div>
-          <div><b class="a">١</b><small>متوسطة</small></div>
-          <div><b class="g">١</b><small>إصلاح مُثبت</small></div>
-        </div>
-        <div class="shot-f on">
-          <div class="f-top"><span class="sev hi">عالية</span><b>حقن SQL</b><span class="ok">✓ مُثبت</span></div>
-          <div class="f-meta"><span>سطر ٥</span><span>CWE-89</span><span>الضابط <bdi dir="ltr">1-6-3-1</bdi></span></div>
-          <div class="f-proof"><span class="x">الأصل: فشل</span><span class="ar">←</span><span class="v">الإصلاح: نجح</span></div>
-        </div>
-        <div class="shot-f">
-          <div class="f-top"><span class="sev hi">عالية</span><b>مفتاح سري داخل الكود</b></div>
-          <div class="f-meta"><span>سطر ٢</span><span>CWE-798</span><span>الضابط <bdi dir="ltr">2-8-3-2</bdi></span></div>
-        </div>
-        <div class="shot-f">
-          <div class="f-top"><span class="sev md">متوسطة</span><b>تجزئة ضعيفة MD5</b></div>
-          <div class="f-meta"><span>سطر ٨</span><span>CWE-327</span><span>الضابط <bdi dir="ltr">2-8-3-1</bdi></span></div>
-        </div>
+<section id="home" class="screen active home-code" data-motion="rise">
+<div class="code-bg" id="codeBg" aria-hidden="true"></div>
+<div class="container">
+  <div class="hero">
+    <div class="hero-copy">
+      <div class="term-line" dir="ltr" data-reveal="up" aria-hidden="true"><span class="tl-path">~/codeshield</span><span class="tl-sym">$</span><span class="tl-cmd" id="heroCmd" data-cmd="codeshield scan app.py --explain --fix --prove"></span><span class="caret"></span></div>
+      <div class="pill" data-reveal="up"><span class="dot"></span><span data-en="Mapped to OWASP, CWE and the Saudi NCA controls <bdi>ECC-2:2024</bdi>">مربوط بـ OWASP و CWE وضوابط الهيئة الوطنية للأمن السيبراني <bdi>ECC-2:2024</bdi></span></div>
+      <h1 class="hero-title" data-reveal="up" data-en="Find the flaws. Fix them. <em>Prove</em> the code is safe.">اكتشف الثغرات. أصلحها. <em>أثبت</em> أمان الكود.</h1>
+      <p class="hero-typer" data-reveal="up" aria-hidden="true"><span class="tk-cm">//</span> <span data-en="detects">يكتشف</span> <b id="heroTyper"></b><span class="caret"></span></p>
+      <p class="hero-lead" data-reveal="up" data-en="Paste your code and CodeShield points to the exact line, explains the risk in plain Arabic, writes the fix next to it, then scans the fix again to prove the flaw is gone. Free, no account, and your code never leaves the browser.">الصق كودك، وكودشيلد يحدّد لك السطر المصاب بالضبط، ويشرح الخطر بعربي واضح، ويكتب الإصلاح بجانبه، ثم يعيد فحص الإصلاح ليُثبت أن الثغرة انسدّت. مجاني، بدون حساب، وكودك لا يغادر متصفحك.</p>
+      <div class="cta" data-reveal="up">
+        <button class="btn primary lg" data-go="scanner"><span data-en="Start scanning code">ابدأ فحص الكود</span> <span class="arr" aria-hidden="true">←</span></button>
+        <button class="btn outline lg" id="demoBtn" data-en="See how CodeShield works">اكتشف كيف يعمل CodeShield</button>
       </div>
-      <div class="shot-code">
-        <div class="code-tab">app.py</div>
-<pre><span class="n">1</span>import hashlib
-<span class="n">2</span><mark class="m">API_KEY = "sk_live_9f2a7c..."</mark>
-<span class="n">3</span>
-<span class="n">4</span>def get_user(uid):
-<span class="n">5</span>    <s>q = "SELECT * FROM users WHERE id=" + uid</s>
-<span class="n">6</span>    <mark class="g">cursor.execute("SELECT * FROM users WHERE id=%s", (uid,))</mark>
-<span class="n">7</span>
-<span class="n">8</span><mark class="m">h = hashlib.md5(pw.encode())</mark></pre>
-      </div>
+      <ul class="trust" data-reveal="up">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8.5 11V7.5a3.5 3.5 0 017 0V11"/></svg><span data-en="Code never leaves your device">الكود لا يغادر جهازك</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span data-en="Free, no account">مجاني وبدون حساب</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0120 0M5.5 12a10 10 0 0113 0M9 15.5a5 5 0 016 0M12 19v.1"/></svg><span data-en="Works offline after the first visit">يعمل بدون إنترنت بعد أول زيارة</span></li>
+      </ul>
     </div>
+    <div class="hero-demo s0" id="heroDemo" data-reveal="zoom" aria-label="عرض حي للمحرك" data-aria-en="Live engine demo"></div>
   </div>
 
-  <div class="h3-std">
-    <span class="lbl" data-en="Built on global and national standards">مبني على معايير عالمية ووطنية</span>
-    <div class="std-row"><b>OWASP Top 10</b><b>CWE</b><b data-en="NCA · ECC-2:2024">الهيئة الوطنية للأمن السيبراني · ECC-2:2024</b></div>
-  </div>
-
-  <div class="h3-stats">
-    <div><b id="statRules">23</b><span data-en="detection rules">قاعدة اكتشاف</span></div>
-    <div><b id="statAcc">—</b><span data-en="detection on our test set">اكتشاف في مجموعة الاختبار</span></div>
-    <div><b id="statCwe">22</b><span data-en="CWE classes">تصنيف CWE</span></div>
-    <div><b>0</b><span data-en="bytes sent to a server">بايت يُرسل لخادم</span></div>
-  </div>
-
-  <div class="h3-sec">
-    <h2 data-en="Why CodeShield?">ليش كودشيلد؟</h2>
-    <p class="sub" data-en="Four things that set it apart.">أربع أشياء تميّزه.</p>
-    <div class="h3-feat">
-      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><h3 data-en="Proof, not just a suggestion">إثبات، مو بس اقتراح</h3><p data-en="Every fix is re-checked. A flaw is marked verified only after the check fails on the original and passes on the fix.">كل إصلاح ينعاد فحصه. وما تنعلَّم الثغرة «مُتحقَّق منها» إلا بعد ما يفشل الفحص على الأصل وينجح على الإصلاح.</p></div>
-      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg></span><h3 data-en="Arabic-first">عربي أولًا</h3><p data-en="Every flaw is explained in clear Arabic, written by hand, not machine-translated.">كل ثغرة مشروحة بعربي واضح، مكتوب مو مترجم آليًا.</p></div>
-      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 12l2 2 4-4M9 17h6"/></svg></span><h3 data-en="National and global standards">معايير وطنية وعالمية</h3><p data-en="Each rule carries its CWE, its OWASP Top 10 category and the NCA control (ECC-2:2024) it aligns with.">كل قاعدة مربوطة بتصنيف CWE وقائمة OWASP Top 10، وبضابط الهيئة الوطنية (ECC-2:2024) المتوافق معها.</p></div>
-      <div class="feat"><span class="fi"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span><h3 data-en="Private by design">الخصوصية أولًا</h3><p data-en="The engine runs inside your browser, and even from a USB drive with no internet. Your code never leaves the page.">المحرك يشتغل داخل متصفحك، وحتى من فلاشة بدون إنترنت. كودك ما يطلع من الصفحة.</p></div>
-    </div>
-  </div>
-
-  <div class="h3-sec">
-    <h2 data-en="How it works">كيف يشتغل</h2>
-    <p class="sub" data-en="Five steps, from code to proof.">خمس خطوات، من الكود إلى الإثبات.</p>
-    <ol class="h3-steps">
-      <li><b>١</b><h4 data-en="Scan">افحص</h4><p data-en="Paste code or a GitHub link.">الصق كود أو رابط مستودع.</p></li>
-      <li><b>٢</b><h4 data-en="Detect">اكتشف</h4><p data-en="23 rules plus data-flow tracking.">٢٣ قاعدة مع تتبّع مسار البيانات.</p></li>
-      <li><b>٣</b><h4 data-en="Explain">اشرح</h4><p data-en="Why it's dangerous, in Arabic.">ليش هي خطيرة، بالعربي.</p></li>
-      <li><b>٤</b><h4 data-en="Fix">أصلح</h4><p data-en="A ready, editable patch.">إصلاح جاهز تقدر تعدّله.</p></li>
-      <li class="key"><b>٥</b><h4 data-en="Prove">أثبت</h4><p data-en="Recorded evidence: fail → pass.">دليل مسجّل: فشل ← نجاح.</p></li>
+  <!-- numbers, written as the config object they come from -->
+  <div class="code-card stats-code" data-reveal="up">
+    <div class="cc-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="cc-file">codeshield.stats.js</span><span class="cc-tag" data-en="computed live in your browser">تُحسب الآن في متصفحك</span></div>
+    <ol class="obj" dir="ltr" data-latin>
+      <li><span class="k-kw">export const</span> <span class="k-fn">codeshield</span> <span class="k-op">=</span> {</li>
+      <li class="ind" data-reveal="right"><span class="k-key">rules</span><span class="k-op">:</span> <b class="k-num" id="statRules" data-count="0">—</b><span class="k-op">,</span><span class="k-cm">// <span data-en="detection rules">قاعدة اكتشاف</span></span></li>
+      <li class="ind" data-reveal="right"><span class="k-key">cweClasses</span><span class="k-op">:</span> <b class="k-num" id="statCwe" data-count="0">—</b><span class="k-op">,</span><span class="k-cm">// <span data-en="distinct CWE weaknesses">تصنيف CWE مختلف</span></span></li>
+      <li class="ind" data-reveal="right"><span class="k-key">testCases</span><span class="k-op">:</span> <b class="k-num" id="statCases" data-count="0">—</b><span class="k-op">,</span><span class="k-cm">// <span data-en="labelled cases the engine is tested on">حالة مُصنَّفة يُختبر عليها المحرك</span></span></li>
+      <li class="ind" data-reveal="right"><span class="k-key">detection</span><span class="k-op">:</span> <b class="k-num k-str" id="statAcc">—</b><span class="k-op">,</span><span class="k-cm">// <span data-en="on that same test set, not an independent benchmark">على مجموعة الاختبار نفسها، وليس معيارًا مستقلًا</span></span></li>
+      <li class="ind" data-reveal="right"><span class="k-key">ncaControls</span><span class="k-op">:</span> <b class="k-num" id="statEcc" data-count="0">—</b><span class="k-op">,</span><span class="k-cm">// <span data-en="NCA ECC-2:2024 controls mapped">ضوابط ECC-2:2024 مرتبطة بالقواعد</span></span></li>
+      <li class="ind" data-reveal="right"><span class="k-key">bytesUploaded</span><span class="k-op">:</span> <b class="k-num">0</b><span class="k-cm">// <span data-en="your code is never sent to a server">كودك لا يُرسل لأي خادم</span></span></li>
+      <li>};</li>
     </ol>
   </div>
 
-  <div class="h3-band">
-    <div><h2 data-en="Try it now. No account needed.">جرّبه الحين، بدون حساب.</h2><p data-en="Paste any code and see the result in seconds.">الصق أي كود وشوف النتيجة خلال ثواني.</p></div>
-    <div class="h3-cta"><button class="btn primary lg" data-go="scanner" data-en="Scan your code →">افحص كودك الآن ←</button><button class="btn outline lg light" data-go="learn" data-en="Learn in the Academy">تعلّم في الأكاديمية</button></div>
-  </div>
+  <!-- the problem: one line is enough -->
+  <section class="sec split one-line" aria-labelledby="oneH">
+    <div data-reveal="right">
+      <span class="eyebrow code" data-en="// the problem">// المشكلة</span>
+      <h2 id="oneH" data-en="One line is enough to open a hole.">سطر واحد يكفي لفتح ثغرة.</h2>
+      <p class="lead" data-en="A key pasted into the code, user input glued into a query, an outdated hash. They look normal and pass review easily. CodeShield catches them, then shows the safe version of the same line.">مفتاح ملصوق داخل الكود، أو مدخل مستخدم مدموج في استعلام، أو تشفير قديم. أسطر تبدو عادية وتمرّ في المراجعة بسهولة. كودشيلد يلتقطها، ثم يعرض لك النسخة الآمنة من السطر نفسه.</p>
+      <p class="note" data-en="The lines on the right are scanned and fixed by the real engine as you watch.">الأسطر المعروضة يفحصها ويُصلحها المحرك الحقيقي أمامك الآن.</p>
+    </div>
+    <div class="code-card diff-card" id="diffCard" data-reveal="zoom" dir="ltr" aria-live="off"></div>
+  </section>
 
-  <div id="homeProgress"></div>
-  <div class="footer"><span data-en="CodeShield · Find it, fix it, prove it.">كودشيلد · اكتشفها، أصلحها، أثبت الإصلاح.</span><span class="ltr">© 2026 Lamis Alanazi</span></div>
+  <!-- how it works: a pipeline of function calls -->
+  <section class="sec" aria-labelledby="howH">
+    <div class="sec-head" data-reveal="up"><span class="eyebrow code" data-en="// how it works">// كيف يعمل</span><h2 id="howH" data-en="From code to proof in five calls.">من الكود إلى الإثبات في خمس خطوات.</h2></div>
+    <ol class="pipe" data-stagger>
+      <li data-reveal="up"><code>paste()</code><h4 data-en="Paste or upload">الصق أو ارفع</h4><p data-en="A snippet, files, a whole folder, or a public GitHub link.">مقطع كود، ملفات، مجلد كامل، أو رابط GitHub عام.</p></li>
+      <li data-reveal="up"><code>detect()</code><h4 data-en="Detect">اكتشف</h4><p><span data-en="Line rules plus data-flow tracking across functions and files">قواعد سطرية مع تتبّع تدفّق البيانات عبر الدوال والملفات</span> (<bdi data-rules-n>—</bdi>).</p></li>
+      <li data-reveal="up"><code>explain()</code><h4 data-en="Understand">افهم</h4><p data-en="Why it is dangerous and how an attacker would use it.">لماذا هي خطيرة، وكيف يمكن أن يستغلها المهاجم.</p></li>
+      <li data-reveal="up"><code>fix()</code><h4 data-en="Fix">أصلح</h4><p data-en="A ready fix beside the original. You can edit it.">إصلاح جاهز بجانب الأصل، وتقدر تعدّله.</p></li>
+      <li data-reveal="up" class="key"><code>verify()</code><h4 data-en="Prove">أثبت</h4><p data-en="The rule must fail on the original and pass on the fix.">القاعدة لازم تفشل على الأصل وتنجح على الإصلاح.</p></li>
+    </ol>
+  </section>
+
+  <!-- three states, shown as the engine's own log -->
+  <section class="sec split" aria-labelledby="phH">
+    <div data-reveal="right">
+      <span class="eyebrow code" data-en="// detected → fixed → verified">// مكتشفة ← مُصلَحة ← مُتحقَّق منها</span>
+      <h2 id="phH" data-en="A finding changes state only when something real happens.">حالة الثغرة لا تتغيّر إلا بحدث حقيقي.</h2>
+      <div class="phase-cards compact" data-stagger>
+        <div class="phase open" data-reveal="up"><span class="st-chip open" data-en="Detected">مكتشفة</span><p data-en="A rule or a data-flow path matched, with the exact line.">طابقتها قاعدة أو مسار تدفّق بيانات، مع رقم السطر.</p></div>
+        <div class="phase ready" data-reveal="up"><span class="st-chip ready" data-en="Fix ready">إصلاح جاهز</span><p data-en="A fixed line is drafted. You can edit it before checking.">سطر معدَّل جاهز، وتقدر تعدّله قبل التحقق.</p></div>
+        <div class="phase verified" data-reveal="up"><span class="st-chip verified" data-en="✓ Verified">✓ تم التحقق</span><p data-en="Original fails, fix passes all rules. Logged with a timestamp.">الأصل يفشل والإصلاح ينجح في كل القواعد، ويُسجَّل بالوقت.</p></div>
+      </div>
+    </div>
+    <div class="code-card term-card" id="termLog" data-reveal="zoom" dir="ltr"></div>
+  </section>
+
+  <!-- scanner features as editor tabs -->
+  <section class="sec" aria-labelledby="featH">
+    <div class="sec-head" data-reveal="up"><span class="eyebrow code" data-en="// inside the Live Scanner">// داخل الفاحص المباشر</span><h2 id="featH" data-en="Everything you need on one screen.">كل ما تحتاجه في شاشة واحدة.</h2></div>
+    <div class="code-card ftabs" data-reveal="up">
+      <div class="ft-bar" role="tablist" aria-label="مزايا الفاحص" data-aria-en="Scanner features" dir="ltr">
+        <button role="tab" class="ft-tab on" aria-selected="true" data-ft="0"><span data-tile="code:navy"></span>editor.js</button>
+        <button role="tab" class="ft-tab" aria-selected="false" data-ft="1"><span data-tile="flow:teal"></span>dataflow.js</button>
+        <button role="tab" class="ft-tab" aria-selected="false" data-ft="2"><span data-tile="flask:green"></span>proof-lab.js</button>
+        <button role="tab" class="ft-tab" aria-selected="false" data-ft="3"><span data-tile="folder:amber"></span>project/</button>
+        <button role="tab" class="ft-tab" aria-selected="false" data-ft="4"><span data-tile="box:purple"></span>export.sarif</button>
+        <button role="tab" class="ft-tab" aria-selected="false" data-ft="5"><span data-tile="chart:navy"></span>history.db</button>
+      </div>
+      <div class="ft-panels">
+        <div class="ft-panel on" role="tabpanel" data-fp="0"><h3 data-en="Editor with markers">محرّر مع علامات</h3><p data-en="Line numbers and syntax colours, and a coloured marker on every affected line by severity. Click a finding and the editor jumps to its line.">أرقام أسطر وتلوين للكود، وعلامة ملوّنة حسب الخطورة على كل سطر مصاب. اضغط على أي ثغرة وينتقل المحرر لسطرها مباشرة.</p></div>
+        <div class="ft-panel" role="tabpanel" data-fp="1" hidden><h3 data-en="Data-flow tracking">تتبّع تدفّق البيانات</h3><p data-en="Follows user input from where it enters to where it is used — across lines, functions, and files of the same project — and shows each step of the path.">يتتبّع مدخل المستخدم من نقطة دخوله إلى مكان استخدامه، عبر الأسطر والدوال وملفات المشروع نفسه، ويعرض لك كل خطوة في المسار.</p></div>
+        <div class="ft-panel" role="tabpanel" data-fp="2" hidden><h3 data-en="Proof Lab">مختبر الإثبات</h3><p data-en="Original and fix side by side, a line diff, and recorded evidence: the rule result on the original, then on the fix, with the time of the check.">الأصل والإصلاح جنبًا إلى جنب، وفرق التغيير سطرًا بسطر، ودليل مسجّل: نتيجة القاعدة على الأصل ثم على الإصلاح، مع وقت التحقق.</p></div>
+        <div class="ft-panel" role="tabpanel" data-fp="3" hidden><h3 data-en="Whole projects">مشاريع كاملة</h3><p data-en="Drop files or a folder, or paste a public GitHub link. Files are read straight into the browser and grouped by file in the results.">اسحب ملفات أو مجلدًا، أو الصق رابط مستودع GitHub عام. الملفات تُقرأ مباشرة داخل المتصفح، والنتائج مرتّبة حسب الملف.</p></div>
+        <div class="ft-panel" role="tabpanel" data-fp="4" hidden><h3 data-en="Exports">تصدير</h3><p data-en="A printable PDF report, SARIF 2.1.0 for GitHub code scanning, JSON, and the fixed file ready to download.">تقرير PDF للطباعة، وملف SARIF 2.1.0 لـ GitHub Code Scanning، وJSON، والملف المُصلَح جاهز للتنزيل.</p></div>
+        <div class="ft-panel" role="tabpanel" data-fp="5" hidden><h3 data-en="Local history">سجل محلي</h3><p data-en="Every scan is saved in this browser only, so the dashboard can show how your score changes over time. You can clear it at any moment.">كل فحص يُحفظ في متصفحك فقط، فتعرض لوحة النتائج كيف يتغيّر تقييمك مع الوقت. وتقدر تمسح السجل متى ما بغيت.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- languages and audience -->
+  <section class="sec split" aria-labelledby="langH">
+    <div data-reveal="right">
+      <span class="eyebrow code" data-en="// supported languages">// اللغات المدعومة</span>
+      <h2 id="langH" data-en="Built for the code students and new developers write.">مصمَّم للكود الذي يكتبه الطلاب والمطوّرون الجدد.</h2>
+      <p class="lead" data-en="The rules are written mainly for Python, JavaScript / TypeScript and PHP, with basic coverage for Ruby, Shell and config files.">القواعد مكتوبة أساسًا لـ Python وJavaScript / TypeScript وPHP، مع تغطية أساسية لـ Ruby وShell وملفات الإعداد.</p>
+    </div>
+    <div class="lang-grid" data-stagger dir="ltr">
+      <div class="lang-chip main" data-reveal="up"><b>Python</b><small>.py</small></div>
+      <div class="lang-chip main" data-reveal="up"><b>JavaScript</b><small>.js .jsx .mjs</small></div>
+      <div class="lang-chip main" data-reveal="up"><b>TypeScript</b><small>.ts .tsx</small></div>
+      <div class="lang-chip main" data-reveal="up"><b>PHP</b><small>.php</small></div>
+      <div class="lang-chip" data-reveal="up"><b>Ruby</b><small>.rb</small></div>
+      <div class="lang-chip" data-reveal="up"><b>Shell / config</b><small>.sh .env .yml</small></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="whoH">
+    <div class="sec-head" data-reveal="up"><span class="eyebrow code" data-en="// who it is for">// لمن هذا؟</span><h2 id="whoH" data-en="For anyone who writes code and wants it safe.">لكل من يكتب كودًا ويريده آمنًا.</h2></div>
+    <div class="feat-grid" data-stagger>
+      <article class="feat" data-reveal="up"><span class="fi" data-tile="book:navy"></span><h3 data-en="Programming students">طلاب البرمجة</h3><p data-en="Check your project before you hand it in, and understand each flaw in Arabic.">افحص مشروعك قبل التسليم، وافهم كل ثغرة بالعربي.</p></article>
+      <article class="feat" data-reveal="up"><span class="fi" data-tile="code:green"></span><h3 data-en="New developers">المطوّرون الجدد</h3><p data-en="Learn the secure way to write the same line, not just a warning.">تعلّم الطريقة الآمنة لكتابة السطر نفسه، وليس مجرد تحذير.</p></article>
+      <article class="feat" data-reveal="up"><span class="fi" data-tile="target:amber"></span><h3 data-en="Teachers and trainers">المعلّمون والمدرّبون</h3><p data-en="Ready lessons for every rule, a hunt game, and a field-study mode to measure learning.">دروس جاهزة لكل قاعدة، ولعبة صيد ثغرات، ووضع تجربة ميدانية لقياس التعلّم.</p></article>
+      <article class="feat" data-reveal="up"><span class="fi" data-tile="shieldok:purple"></span><h3 data-en="Small teams before launch">الفرق الصغيرة قبل الإطلاق</h3><p data-en="A quick scan, a SARIF file for GitHub, and a pre-launch checklist.">فحص سريع، وملف SARIF لـ GitHub، وقائمة تحقق قبل النشر.</p></article>
+    </div>
+  </section>
+
+  <section class="sec std-band" data-reveal="up" aria-labelledby="stdH">
+    <span class="eyebrow code" data-en="// supported standards">// المعايير المدعومة</span>
+    <h2 id="stdH" class="sr-only" data-en="Supported standards">المعايير المدعومة</h2>
+    <div class="std-row">
+      <div><b>OWASP Top 10</b><small><bdi id="statOwasp">—</bdi> <span data-en="categories covered (2021)">فئات مغطاة (2021)</span></small></div>
+      <div><b>CWE</b><small data-en="one CWE per rule">تصنيف CWE لكل قاعدة</small></div>
+      <div><b data-en="NCA · ECC-2:2024">الهيئة الوطنية · ECC-2:2024</b><small data-en="alignment reference, not a certificate">مرجع توافق، وليس شهادة</small></div>
+      <div><b>SARIF 2.1.0</b><small data-en="for GitHub code scanning">لـ GitHub Code Scanning</small></div>
+    </div>
+  </section>
+
+  <section class="sec split" aria-labelledby="acH">
+    <div data-reveal="right">
+      <span class="eyebrow code" data-en="// academy">// الأكاديمية</span>
+      <h2 id="acH" data-en="Learn it, so you don't write it again.">تعلّمها حتى لا تكتبها مرة ثانية.</h2>
+      <p class="lead" data-en="A structured lesson for every rule that can be read aloud, video lessons, a short quiz, and the Vulnerability Hunt game with badges. Progress is saved in this browser.">درس منظّم لكل قاعدة مع قراءة صوتية، ودروس مرئية، واختبار قصير، ولعبة «صيد الثغرات» مع أوسمة. تقدّمك محفوظ في متصفحك.</p>
+      <button class="btn soft" data-go="learn" data-en="Open the Academy">افتح الأكاديمية</button>
+    </div>
+    <div class="ac-tiles" data-stagger>
+      <div class="mini" data-reveal="up"><b id="statLessons">—</b><small data-en="lessons, one per rule">درس، لكل قاعدة درس</small></div>
+      <div class="mini" data-reveal="up"><b id="statVideos">—</b><small data-en="video lessons">درس مرئي</small></div>
+      <div class="mini" data-reveal="up"><b>3</b><small data-en="game levels">مستويات للعبة</small></div>
+    </div>
+  </section>
+
+  <div id="homeProgress" hidden></div>
+
+  <section class="sec" aria-labelledby="faqH">
+    <div class="sec-head" data-reveal="up"><span class="eyebrow code" data-en="// honest answers">// إجابات صريحة</span><h2 id="faqH" data-en="Common questions.">أسئلة شائعة.</h2></div>
+    <div class="faq" data-stagger>
+      <details data-reveal="up"><summary data-en="Is my code uploaded anywhere?">هل يُرفع كودي لأي مكان؟</summary><p data-en="No. The engine runs inside the page. Even GitHub files are fetched straight into your browser, and scan history stays in this browser's storage.">لا. المحرك يعمل داخل الصفحة نفسها، وحتى ملفات GitHub تُجلب مباشرة إلى متصفحك، وسجل الفحوصات يبقى في تخزين متصفحك فقط.</p></details>
+      <details data-reveal="up"><summary data-en="Does it replace a penetration test or a human review?">هل يغني عن اختبار الاختراق أو المراجعة البشرية؟</summary><p data-en="No. It catches known patterns with explicit rules. It can miss flaws in logic and design, and it can flag a line that is safe in your context. Every rule page lists its limits.">لا. هو يلتقط أنماطًا معروفة بقواعد صريحة، وقد تفوته ثغرات في المنطق والتصميم، وقد ينبّه على سطر آمن في سياقك. صفحة كل قاعدة تذكر حدودها بوضوح.</p></details>
+      <details data-reveal="up"><summary data-en="What does “verified” mean exactly?">ماذا تعني «تم التحقق» بالضبط؟</summary><p data-en="That the same rule fails on the original line and passes on the fix, and that the fix triggers none of the other rules. It is proof against those rules — not a guarantee the whole program is secure.">أن القاعدة نفسها تفشل على السطر الأصلي وتنجح على الإصلاح، وأن الإصلاح لا يُطلق أي قاعدة أخرى. هو إثبات مقابل هذه القواعد، وليس ضمانًا بأن البرنامج كله آمن.</p></details>
+      <details data-reveal="up"><summary data-en="Does it cost anything or need an account?">هل هو مدفوع أو يحتاج حسابًا؟</summary><p data-en="No. It is free and works without an account. After the first visit it also works offline.">لا. مجاني ويعمل بدون حساب، وبعد أول زيارة يعمل حتى بدون إنترنت.</p></details>
+    </div>
+  </section>
+
+  <section class="cta-band term-cta" data-reveal="zoom">
+    <div>
+      <div class="term-line light" dir="ltr" aria-hidden="true"><span class="tl-sym">$</span><span class="tl-cmd">codeshield start</span><span class="caret"></span></div>
+      <h2 data-en="Try it now. No account needed.">جرّبه الآن، بدون حساب.</h2><p data-en="Paste any code and see the findings in under a second.">الصق أي كود وشاهد النتائج في أقل من ثانية.</p>
+    </div>
+    <div class="cta"><button class="btn primary lg" data-go="scanner" data-en="Start scanning code">ابدأ فحص الكود</button><button class="btn ghost-light lg" data-go="github" data-en="Scan a project">افحص مشروعًا</button></div>
+  </section>
+
+  <footer class="footer"><span data-en="CodeShield · Find it, fix it, prove it.">كودشيلد · اكتشفها، أصلحها، أثبت الإصلاح.</span><span class="ltr">© 2026 Lamis Alanazi</span></footer>
 </div></section>
 
 <!-- =============================== SCANNER =============================== -->
-<section id="scanner" class="screen"><div class="container">
+<section id="scanner" class="screen" data-motion="slide"><div class="container wide">
   <div class="page-title">
     <div class="eyebrow" data-en="LIVE SCANNER">الفاحص المباشر</div>
-    <h2 data-en="Paste code. Get findings, fixes, and proof.">الصق كودك. استلم الثغرات والإصلاح والإثبات.</h2>
-    <p data-en="This is the working engine, not a simulation. It runs entirely in your browser.">هذا هو المحرك العامل فعليًا، وليس محاكاة. يعمل بالكامل داخل متصفحك.</p>
+    <h2 data-en="Paste code. Get findings, fixes and proof.">الصق كودك. استلم الثغرات والإصلاح والإثبات.</h2>
+    <p data-en="The real engine, not a simulation — it runs entirely in your browser.">المحرك الفعلي وليس محاكاة — يعمل بالكامل داخل متصفحك.</p>
   </div>
   <div class="scanner-grid">
-    <div class="card card-pad">
+    <div class="card editor-card">
       <div class="toolbar">
-        <select class="select" id="langHint" aria-label="Language">
-          <option value="auto" data-en="Auto-detect">كشف تلقائي</option>
-          <option value="python">Python</option><option value="javascript">JavaScript</option>
-          <option value="php">PHP</option><option value="ruby">Ruby</option><option value="shell">Shell</option>
-        </select>
-        <select class="select" id="sampleSel" aria-label="Sample">
-          <option value="" data-en="Load a sample…">حمّل مثالًا…</option>
-          <option value="python">Python</option><option value="javascript">JavaScript / Node</option><option value="php">PHP</option><option value="challenge" data-en="Judge challenge">تحدّي الحكم</option>
-        </select>
-        <button class="btn" id="clearBtn" data-en="Clear">مسح</button>
-        <button class="btn primary scan-go" id="scanBtn" data-en="Scan code →">افحص الكود ←</button>
+        <div class="tb-group">
+          <select class="select sm" id="langHint" aria-label="لغة الكود" data-aria-en="Code language">
+            <option value="auto" data-en="Auto-detect">كشف تلقائي</option>
+            <option value="python">Python</option><option value="javascript">JavaScript</option>
+            <option value="php">PHP</option><option value="ruby">Ruby</option><option value="shell">Shell</option>
+          </select>
+          <select class="select sm" id="sampleSel" aria-label="مثال جاهز" data-aria-en="Sample">
+            <option value="" data-en="Load a sample…">حمّل مثالًا…</option>
+            <option value="python">Python</option><option value="javascript">JavaScript / Node</option><option value="php">PHP</option><option value="challenge" data-en="Judge challenge">تحدّي الحكم</option>
+          </select>
+        </div>
+        <div class="tb-group">
+          <button class="btn sm" id="clearBtn" data-en="Clear">مسح</button>
+          <button class="btn primary scan-go" id="scanBtn"><span class="sg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></span><span data-en="Scan code">افحص الكود</span><span class="spin" aria-hidden="true"></span></button>
+        </div>
       </div>
-      <div class="code-shell" id="codeShell"><textarea class="code-input" id="codeInput" aria-label="الشيفرة المراد فحصها" data-aria-en="Code to scan" spellcheck="false" placeholder="// paste your code here…"></textarea></div>
-      <details class="engine-note"><summary data-en="What can it detect, and what are its limits?">وش يقدر يكتشف، ووش حدوده؟ (بصراحة)</summary>
-        
+      <div class="code-shell" id="codeShell"><textarea class="code-input" id="codeInput" aria-label="الشيفرة المراد فحصها" data-aria-en="Code to scan" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// paste your code here…"></textarea></div>
+      <div class="scan-status" id="scanStatus" role="status" aria-live="polite"></div>
+      <details class="engine-note"><summary data-en="What can it detect, and what are its limits?">ماذا يكتشف، وما حدوده؟ (بصراحة)</summary>
         <span data-en="Deterministic rules plus a data-flow tracker that follows untrusted input through variables, into the functions it is passed to, and across the files of a project. It does not follow object fields, dynamic calls or framework magic, so some flaws can still be missed. There is no machine-learning model — every result comes from an explicit, auditable rule.">قواعد حتمية مع متتبّع لتدفّق البيانات يلاحق المدخل غير الموثوق عبر المتغيرات، وداخل الدوال التي يُمرَّر إليها، وبين ملفات المشروع. لا يتتبّع حقول الكائنات أو الاستدعاءات الديناميكية، لذلك قد تفوته بعض الثغرات. لا يوجد نموذج تعلّم آلي — كل نتيجة صادرة عن قاعدة صريحة قابلة للمراجعة.</span>
       </details>
     </div>
-    <div>
-      <div class="summary" id="scanSummary"></div>
-      <div class="card">
-        <div class="panel-title">
-          <h3 data-en="Findings">النتائج</h3>
-          <div class="row">
-            <button class="btn primary sm" data-action="verify-all" data-target="scan" data-en="Verify all fixes">تحقّق من كل الإصلاحات</button>
-            <button class="btn sm" data-action="pdf" data-target="scan" data-en="PDF report">تقرير PDF</button>
-            <button class="btn sm" data-action="sarif" data-target="scan">SARIF</button>
-            <button class="btn sm" data-action="json" data-target="scan">JSON</button>
-          </div>
+    <div class="card results" id="scanResults">
+      <div class="res-head">
+        <h3 data-en="Results">النتائج</h3>
+        <div class="res-actions">
+          <button class="btn primary sm" data-action="verify-all" data-target="scan"><span data-en="Verify all fixes">تحقّق من كل الإصلاحات</span></button>
+          <button class="btn sm" data-action="download-fixed" data-target="scan" disabled data-en="⬇ Fixed file">⬇ الملف المُصلَّح</button>
+          <div class="menu-wrap"><button class="btn sm" data-menu aria-haspopup="menu" aria-expanded="false"><span data-en="Export">تصدير</span> <span aria-hidden="true">▾</span></button>
+            <div class="menu" role="menu">
+              <button role="menuitem" data-action="pdf" data-target="scan"><b data-en="PDF report">تقرير PDF</b><small data-en="Printable, with the NCA table">للطباعة، مع جدول ضوابط الهيئة</small></button>
+              <button role="menuitem" data-action="sarif" data-target="scan"><b>SARIF 2.1.0</b><small data-en="For GitHub code scanning">لـ GitHub Code Scanning</small></button>
+              <button role="menuitem" data-action="json" data-target="scan"><b>JSON</b><small data-en="Full findings and evidence">النتائج والأدلة كاملة</small></button>
+            </div></div>
         </div>
-        <div id="scanFindings"></div>
       </div>
-      <div id="scanSummaryNca"></div>
+      <div class="summary" id="scanSummary"></div>
+      <div id="scanFindings"></div>
+      <div class="scan-sweep" aria-hidden="true"></div>
     </div>
   </div>
+  <div id="scanSummaryNca"></div>
 </div></section>
 
-<!-- =============================== GITHUB =============================== -->
-<section id="github" class="screen"><div class="container">
+<!-- =============================== GITHUB / PROJECT =============================== -->
+<section id="github" class="screen" data-motion="slide"><div class="container wide">
   <div class="page-title">
     <div class="eyebrow" data-en="PROJECT SCAN">فحص مشروع</div>
     <h2 data-en="Scan a whole project.">افحص مشروعًا كاملًا.</h2>
     <p data-en="Paste a public GitHub link, or drop files and folders from your computer. Everything is read and scanned inside this browser.">الصق رابط مستودع GitHub عام، أو اسحب ملفات ومجلدات من جهازك. كل شيء يُقرأ ويُفحص داخل هذا المتصفح.</p>
   </div>
   <div class="project-grid">
-  <div class="card card-pad">
-    <div class="label-h" data-en="From GitHub">من GitHub</div>
-    <div class="toolbar" style="margin:0">
-      <input class="input" id="repoInput" type="url" aria-label="رابط مستودع GitHub" data-aria-en="GitHub repository URL" placeholder="https://github.com/owner/repo" autocomplete="off" spellcheck="false">
-      <button class="btn primary" id="repoBtn" data-en="Scan repository">افحص المستودع</button>
-    </div>
-    <div class="examples">
-      <span class="note" data-en="Try:">جرّب:</span>
-      <button class="btn sm" data-repo="https://github.com/adeyosemanputra/pygoat">pygoat</button>
-      <button class="btn sm" data-repo="https://github.com/OWASP/NodeGoat">NodeGoat</button>
-      <button class="btn sm" data-repo="https://github.com/digininja/DVWA">DVWA</button>
-    </div>
-    <div class="progress"><span id="repoBar"></span></div>
-    <div class="progress-text" id="repoStatus" data-en="Public repositories only. GitHub allows about 60 requests per hour per network.">المستودعات العامة فقط. يسمح GitHub بنحو ٦٠ استعلامًا في الساعة من الشبكة الواحدة.</div>
-  </div>
-  <div class="card card-pad">
-    <div class="label-h" data-en="From your computer">من جهازك</div>
-    <div class="drop" id="dropZone">
-      <div class="big">⇪</div>
-      <div data-en="Drag files or a project folder here">اسحب ملفات أو مجلد المشروع إلى هنا</div>
-      <div class="row" style="justify-content:center;margin-top:12px">
-        <label class="btn sm"><input type="file" id="fileInput" multiple hidden><span data-en="Choose files">اختر ملفات</span></label>
-        <label class="btn sm"><input type="file" id="folderInput" webkitdirectory multiple hidden><span data-en="Choose a folder">اختر مجلدًا</span></label>
+    <div class="card card-pad">
+      <div class="label-h"><span data-tile="link:navy"></span><span data-en="From GitHub">من GitHub</span></div>
+      <div class="input-row">
+        <input class="input" id="repoInput" type="url" aria-label="رابط مستودع GitHub" data-aria-en="GitHub repository URL" placeholder="https://github.com/owner/repo" autocomplete="off" spellcheck="false" dir="ltr">
+        <button class="btn primary" id="repoBtn"><span data-en="Scan repository">افحص المستودع</span><span class="spin" aria-hidden="true"></span></button>
       </div>
-      <p class="note" style="margin-top:10px" data-en="Read with your browser only — never uploaded. Up to 300 source files.">تُقرأ بمتصفحك فقط ولا تُرفع أبدًا. حتى ٣٠٠ ملف برمجي.</p>
+      <div class="examples">
+        <span class="note" data-en="Try:">جرّب:</span>
+        <button class="btn soft sm" data-repo="https://github.com/adeyosemanputra/pygoat">pygoat</button>
+        <button class="btn soft sm" data-repo="https://github.com/OWASP/NodeGoat">NodeGoat</button>
+        <button class="btn soft sm" data-repo="https://github.com/digininja/DVWA">DVWA</button>
+      </div>
+      <div class="progress"><span id="repoBar"></span></div>
+      <div class="progress-text" id="repoStatus" role="status" aria-live="polite" data-en="Public repositories only. GitHub allows about 60 requests per hour per network.">المستودعات العامة فقط. يسمح GitHub بنحو ٦٠ طلبًا في الساعة من الشبكة الواحدة.</div>
     </div>
-  </div>
+    <div class="card card-pad">
+      <div class="label-h"><span data-tile="folder:amber"></span><span data-en="From your computer">من جهازك</span></div>
+      <div class="drop" id="dropZone">
+        <div class="drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg></div>
+        <div data-en="Drag files or a project folder here">اسحب ملفات أو مجلد المشروع إلى هنا</div>
+        <div class="row center" style="margin-top:12px">
+          <label class="btn sm"><input type="file" id="fileInput" multiple hidden><span data-en="Choose files">اختر ملفات</span></label>
+          <label class="btn sm"><input type="file" id="folderInput" webkitdirectory multiple hidden><span data-en="Choose a folder">اختر مجلدًا</span></label>
+        </div>
+        <p class="note" style="margin-top:10px" data-en="Read with your browser only — never uploaded. Up to 300 source files.">تُقرأ بمتصفحك فقط ولا تُرفع أبدًا. حتى ٣٠٠ ملف برمجي.</p>
+      </div>
+    </div>
   </div>
   <div id="repoResult" style="margin-top:18px"></div>
 </div></section>
 
 <!-- =============================== ACADEMY =============================== -->
-<section id="learn" class="screen"><div class="container">
+<section id="learn" class="screen" data-motion="fade"><div class="container">
   <div class="page-title">
     <div class="eyebrow" data-en="CODESHIELD ACADEMY">أكاديمية كودشيلد</div>
     <h2 data-en="Learn secure coding, step by step.">تعلّم البرمجة الآمنة خطوة بخطوة.</h2>
-    <p data-en="Watch a short lesson, read it in Arabic, then practise by hunting flaws in real-looking code. Your progress stays in this browser, no account needed.">شاهد درس قصير، واقرأه بالعربي، وبعدين تدرّب بصيد الثغرات في كود واقعي. تقدّمك محفوظ في متصفحك، بدون حساب.</p>
+    <p data-en="Watch a short lesson, read or listen to it in Arabic, then practise by hunting flaws in real-looking code. Your progress stays in this browser, no account needed.">شاهد درسًا قصيرًا، واقرأه أو استمع إليه بالعربي، ثم تدرّب بصيد الثغرات في كود واقعي. تقدّمك محفوظ في متصفحك، بدون حساب.</p>
   </div>
   <div id="acadHeader"></div>
-  <div class="tabs acad-tabs">
+  <div class="tabs acad-tabs" role="tablist">
+    <span class="tab-ind" aria-hidden="true"></span>
     <button class="tab" data-actab="videos" data-en="Video lessons">دروس مرئية</button>
     <button class="tab" data-actab="lessons"><span data-en="Lessons">الدروس</span> <span class="tab-n"></span></button>
     <button class="tab" data-actab="hunt" data-en="Vulnerability Hunt">صيد الثغرات</button>
@@ -268,78 +359,64 @@
 </div></section>
 
 <!-- =============================== DASHBOARD =============================== -->
-<section id="dashboard" class="screen"><div class="container">
-  <div class="page-title">
-    <div class="eyebrow" data-en="SCAN HISTORY">سجل الفحوصات</div>
-    <h2 data-en="Your scan history.">سجل فحوصاتك.</h2>
-    <p data-en="Every scan is saved to a local database (IndexedDB) in this browser, so you can track progress over time.">كل فحص يُحفظ في قاعدة بيانات محلية (IndexedDB) داخل هذا المتصفح، لتتابع تقدّمك مع الوقت.</p>
+<section id="dashboard" class="screen" data-motion="rise"><div class="container wide">
+  <div class="page-title row-title">
+    <div>
+      <div class="eyebrow" data-en="SECURITY DASHBOARD">لوحة المؤشرات الأمنية</div>
+      <h2 data-en="Your security indicators.">مؤشراتك الأمنية.</h2>
+      <p data-en="Computed from the scans saved in this browser (IndexedDB). Each indicator shows its formula and denominator.">تُحسب من الفحوصات المحفوظة في هذا المتصفح (IndexedDB). كل مؤشر يعرض طريقة حسابه ومقامه.</p>
+    </div>
+    <div class="dash-meta" id="dashMeta"></div>
   </div>
   <div class="card privacy"><div class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8.5 11V7.5a3.5 3.5 0 017 0V11"/></svg></div><p class="note" data-en="<strong>What is stored:</strong> the scan summary, the rule, line number and the single flagged line for each finding. <strong>What is never stored:</strong> your full source code. Nothing is sent to a server — clearing your browser data clears the history."><strong>ما يُحفظ:</strong> ملخص الفحص، والقاعدة ورقم السطر والسطر المصاب فقط لكل ثغرة. <strong>ما لا يُحفظ أبدًا:</strong> كودك الكامل. لا يُرسل أي شيء لخادم — ومسح بيانات المتصفح يمسح السجل.</p></div>
-  <div class="kpis" id="kpis"></div>
-  <div class="card score-card">
-    <div class="panel-title"><h3 data-en="Your security score over time">تطوّر مؤشر الأمان</h3></div>
-    <div id="scoreChart"></div>
-  </div>
-  <div class="dash-grid">
-    <div class="card"><div class="panel-title"><h3 data-en="Most frequent flaws">أكثر الثغرات تكرارًا</h3></div><div class="bars" id="ruleBars"></div></div>
-    <div class="card"><div class="panel-title"><h3 data-en="Severity &amp; verification">الخطورة والتحقق</h3></div><div class="sev-split" id="sevSplit"></div></div>
-  </div>
-  <div class="card">
-    <div class="panel-title">
-      <h3 data-en="History">السجل</h3>
-      <div class="row">
-        <button class="btn sm" id="histExport" data-en="Export history">تصدير السجل</button>
-        <button class="btn danger sm" id="histClear" data-en="Clear history">مسح السجل</button>
-      </div>
-    </div>
-    <div class="table-wrap" id="histTable"></div>
-  </div>
+  <div id="dashBody"></div>
+  <section class="card card-pad engine-board" id="engineBoard" data-reveal="up"></section>
 </div></section>
 
 <!-- =============================== RULES =============================== -->
-<section id="rules" class="screen"><div class="container">
+<section id="rules" class="screen" data-motion="fade"><div class="container wide">
   <div class="page-title">
-    <div class="eyebrow" data-en="RULE CATALOG">دليل القواعد</div>
-    <h2 data-en="What the engine detects.">ماذا يكتشف المحرك.</h2>
-    <p data-en="Every rule in this version, with its CWE identifier, OWASP category and the Saudi NCA control (ECC-2:2024) it aligns with. Select one to see it explained.">كل قاعدة في هذه النسخة مع معرّف CWE وتصنيف OWASP، وضابط الهيئة الوطنية للأمن السيبراني (ECC-2:2024) المرتبط بها. اختر واحدة لعرض شرحها.</p>
+    <div class="eyebrow" data-en="RULES KNOWLEDGE BASE">قاعدة معرفة القواعد</div>
+    <h2 data-en="What the engine detects, and how.">ماذا يكتشف المحرك، وكيف.</h2>
+    <p data-en="Every rule with its CWE, OWASP category and the NCA control (ECC-2:2024) it relates to. Open a rule for the full explanation, examples, detection method and limits.">كل قاعدة مع تصنيف CWE وفئة OWASP وضابط الهيئة الوطنية (ECC-2:2024) المرتبط بها. افتح أي قاعدة لترى الشرح الكامل والأمثلة وطريقة الاكتشاف والحدود.</p>
   </div>
-  <div class="rules-layout">
-    <div class="card">
-      <div class="panel-title"><input class="input" id="ruleFilter" type="search" aria-label="ابحث في القواعد" data-aria-en="Filter rules" style="min-width:0" data-ph-en="Filter rules…" placeholder="ابحث في القواعد…"></div>
-      <div class="rule-list" id="ruleList"></div>
-    </div>
-    <div class="card card-pad rule-detail" id="ruleDetail"></div>
+  <div class="kb-stats" id="ruleStats"></div>
+  <div class="kb-bar card">
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="ruleFilter" type="search" aria-label="ابحث في القواعد" data-aria-en="Search rules" data-ph-en="Search by name, CWE, OWASP or ECC…" placeholder="ابحث بالاسم أو CWE أو OWASP أو ECC…"></label>
+    <div class="kb-filters" id="ruleFilters"></div>
   </div>
+  <div class="rule-grid" id="ruleList"></div>
   <h3 class="section-h" id="accuracy" data-en="Engine accuracy">دقة المحرك</h3>
   <p class="note" style="margin:-6px 0 14px" data-en="Every rule is checked against labelled vulnerable and safe snippets each time this page loads.">كل قاعدة تُختبر على أمثلة مُصنَّفة (مصابة وسليمة) في كل مرة تُفتح فيها هذه الصفحة.</p>
   <div id="benchBox"></div>
 </div></section>
 
 <!-- =============================== PRE-LAUNCH CHECKLIST =============================== -->
-<section id="checklist" class="screen"><div class="container">
+<section id="checklist" class="screen" data-motion="rise"><div class="container wide">
   <div class="page-title">
-    <div class="eyebrow" data-en="PRE-LAUNCH CHECKLIST">قائمة قبل النشر</div>
-    <h2 data-en="Before you publish your site.">قبل لا تنشر موقعك.</h2>
-    <p data-en="Tick each point once you have checked it in your project. Your ticks are saved in this browser only.">علّم على كل نقطة بعد ما تتأكد منها في مشروعك. علاماتك تنحفظ في هذا المتصفح بس.</p>
+    <div class="eyebrow" data-en="PRE-LAUNCH CHECKLIST">قائمة ما قبل النشر</div>
+    <h2 data-en="Before you publish your site.">قبل أن تنشر موقعك.</h2>
+    <p data-en="Tick each point once you have checked it yourself in your project. Ticks are your own confirmation — not an automatic check — and they are saved in this browser only.">علّم على كل بند بعد أن تتأكد منه بنفسك في مشروعك. العلامات تأكيد منك وليست فحصًا آليًا، وتُحفظ في هذا المتصفح فقط.</p>
   </div>
   <div id="checkBody"></div>
 </div></section>
 
 <!-- =============================== ABOUT =============================== -->
-<section id="about" class="screen"><div class="container">
+<section id="about" class="screen" data-motion="fade"><div class="container">
   <div class="page-title">
     <div class="eyebrow" data-en="ABOUT">عن المشروع</div>
     <h2>CodeShield</h2>
     <p data-en="A student prototype that reviews source code for security flaws, proposes a fix, and proves the fix closes the flaw.">نموذج أولي طلابي يراجع الشيفرة البرمجية بحثًا عن الثغرات الأمنية، ويقترح الإصلاح، ويُثبت أن الإصلاح سدّ الثغرة.</p>
   </div>
   <div class="about-grid">
-    <div class="card card-pad about-main">
+    <div class="card card-pad about-main" data-reveal="up">
+      <span class="eyebrow" data-en="THE PROBLEM">المشكلة</span>
       <h3 data-en="Finding a flaw is half the job. Proving it is closed is the other half.">اكتشاف الثغرة نصف المهمة. إثبات أنها انسدّت هو النصف الآخر.</h3>
-      <p data-en="Most security tools stop at the alert: here is a problem, good luck. The developer then has to judge whether the suggested patch actually works — and whether the same flaw will quietly return later.">معظم أدوات الأمان تتوقف عند التنبيه: هذه مشكلة، وبالتوفيق. ثم يبقى على المطوّر أن يحكم هل الإصلاح المقترح يعمل فعلًا، وهل ستعود الثغرة نفسها لاحقًا بصمت.</p>
+      <p data-en="Many tools stop at the alert, or check a fix internally without showing the developer any proof. The developer is left to judge whether the patch actually works — and whether the same flaw will quietly return later.">كثير من الأدوات تكتفي بالتنبيه، أو تتحقق من الإصلاح داخليًا دون أن تعرض للمطوّر أي إثبات. فيبقى عليه أن يحكم هل الإصلاح يعمل فعلًا، وهل ستعود الثغرة نفسها لاحقًا بصمت.</p>
       <p data-en="CodeShield closes that gap. Every finding comes with the reason it is dangerous, a concrete fix, a recorded verification of that fix, and a unit test to keep it closed.">كودشيلد يسدّ هذه الفجوة. كل ثغرة تأتي مع سبب خطورتها، وإصلاح محدّد، وتحقّق مُسجَّل من هذا الإصلاح، واختبار وحدة يضمن ألّا تعود.</p>
       <div class="quote" data-en="Find it, fix it, and prove the fix — before release.">اكتشفها، أصلحها، وأثبت الإصلاح — قبل الإطلاق.</div>
     </div>
-    <div class="card card-pad">
+    <div class="card card-pad" data-reveal="up">
       <div class="eyebrow" data-en="WHO IT IS FOR">لمن صُمّم</div>
       <div class="list">
         <div class="list-item"><strong data-en="Students &amp; bootcamps">الطلاب والمعسكرات التدريبية</strong><span data-en="Learn secure coding with Arabic explanations — free.">تعلّم البرمجة الآمنة بشرح عربي — مجانًا.</span></div>
@@ -347,6 +424,33 @@
         <div class="list-item"><strong data-en="Organisations under NCA controls">الجهات الملزمة بضوابط الهيئة الوطنية للأمن السيبراني</strong><span data-en="Standards-mapped findings and exportable evidence for audits.">نتائج مربوطة بالمعايير ودليل قابل للتصدير لأغراض التدقيق.</span></div>
       </div>
     </div>
+  </div>
+
+  <h3 class="section-h" data-en="What makes it different">ما الذي يميّزه</h3>
+  <div class="feat-grid" data-stagger>
+    <article class="feat" data-reveal="up"><span class="fi" data-tile="flask:green"></span><h3 data-en="Proof Lab">مختبر الإثبات</h3><p data-en="A fix counts only after a recorded fail-on-original and pass-on-fix.">الإصلاح لا يُحتسب إلا بعد فشل مسجّل على الأصل ونجاح على الإصلاح.</p></article>
+    <article class="feat" data-reveal="up"><span class="fi" data-tile="flow:teal"></span><h3 data-en="Data-flow tracking">تتبّع تدفّق البيانات</h3><p data-en="Follows untrusted input across lines, functions and files.">يتتبّع المدخل غير الموثوق عبر الأسطر والدوال والملفات.</p></article>
+    <article class="feat" data-reveal="up"><span class="fi" data-tile="target:amber"></span><h3 data-en="Standards mapping">ربط بالمعايير</h3><p data-en="CWE, OWASP Top 10 and NCA ECC-2:2024 on every rule.">CWE و OWASP Top 10 وضوابط الهيئة على كل قاعدة.</p></article>
+    <article class="feat" data-reveal="up"><span class="fi" data-tile="lock:purple"></span><h3 data-en="Runs locally">يعمل محليًا</h3><p data-en="No server, no account; works offline once opened.">بدون خادم أو حساب، ويعمل دون إنترنت بعد أول فتح.</p></article>
+  </div>
+
+  <h3 class="section-h" data-en="How it works — architecture">كيف يعمل — البنية</h3>
+  <ol class="arch-flow" data-stagger>
+    <li data-reveal="up"><span class="af-ic" data-tile="code:navy"></span><h4 data-en="Code intake">استقبال الكود</h4><p data-en="Pasted code, files, folders or GitHub files — read in the browser.">كود ملصوق أو ملفات أو مجلدات أو ملفات GitHub — تُقرأ داخل المتصفح.</p></li>
+    <li data-reveal="up"><span class="af-ic" data-tile="db:navy"></span><h4 data-en="Rule engine">محرك القواعد</h4><p><span data-en="Deterministic rules run on every line:">قواعد حتمية تُطبَّق على كل سطر:</span> <bdi data-rules-n>—</bdi></p></li>
+    <li data-reveal="up"><span class="af-ic" data-tile="search:red"></span><h4 data-en="Flaw detection">اكتشاف الثغرات</h4><p data-en="Line matches plus data-flow paths, with severity, CWE and line.">مطابقات سطرية ومسارات تدفّق بيانات، مع الخطورة و CWE والسطر.</p></li>
+    <li data-reveal="up"><span class="af-ic" data-tile="wrench:amber"></span><h4 data-en="Fix suggestion">اقتراح الإصلاح</h4><p data-en="A language-aware fixed line, editable by the developer.">سطر معدَّل يراعي اللغة، قابل للتعديل من المطوّر.</p></li>
+    <li data-reveal="up"><span class="af-ic" data-tile="shieldok:green"></span><h4 data-en="Fix verification">التحقق من الإصلاح</h4><p data-en="Re-check: fails on the original, passes on the fix.">إعادة فحص: يفشل على الأصل وينجح على الإصلاح.</p></li>
+    <li data-reveal="up"><span class="af-ic" data-tile="box:purple"></span><h4 data-en="Report">إصدار التقرير</h4><p data-en="PDF, SARIF and JSON, plus local IndexedDB history.">PDF و SARIF و JSON، مع سجل محلي في IndexedDB.</p></li>
+  </ol>
+
+  <h3 class="section-h" data-en="Technologies used">التقنيات المستخدمة</h3>
+  <div class="tech-groups" data-stagger>
+    <div class="card card-pad tech" data-reveal="up"><b data-en="Front end">الواجهة</b><div class="chips"><span class="chip">HTML5</span><span class="chip">CSS3</span><span class="chip">JavaScript (ES Modules)</span><span class="chip" data-en="RTL / LTR">RTL / LTR</span><span class="chip">SVG</span></div></div>
+    <div class="card card-pad tech" data-reveal="up"><b data-en="Engine">المحرك</b><div class="chips"><span class="chip" data-en="Rule-based detection (regular expressions)">اكتشاف بالقواعد (تعابير نمطية)</span><span class="chip" data-en="Data-flow (taint) tracking">تتبّع تدفّق البيانات (Taint)</span><span class="chip" data-en="Labelled test suite">مجموعة اختبار مُصنَّفة</span></div></div>
+    <div class="card card-pad tech" data-reveal="up"><b data-en="Browser APIs">واجهات المتصفح</b><div class="chips"><span class="chip">IndexedDB</span><span class="chip">localStorage</span><span class="chip">Service Worker</span><span class="chip">File API</span><span class="chip">Web Speech API</span><span class="chip">Intersection Observer</span></div></div>
+    <div class="card card-pad tech" data-reveal="up"><b data-en="Standards &amp; formats">المعايير والصيغ</b><div class="chips"><span class="chip">OWASP Top 10</span><span class="chip">CWE</span><span class="chip">NCA ECC-2:2024</span><span class="chip">SARIF 2.1.0</span><span class="chip">JSON</span></div></div>
+    <div class="card card-pad tech" data-reveal="up"><b data-en="Hosting &amp; security">الاستضافة والأمان</b><div class="chips"><span class="chip">Netlify</span><span class="chip">Content-Security-Policy</span><span class="chip">GitHub REST API</span><span class="chip">PWA</span></div></div>
   </div>
 
   <div class="card dev-card">
@@ -362,30 +466,32 @@
     </div>
   </div>
 
-  <h3 class="section-h" data-en="Architecture">البنية</h3>
-  <div class="arch">
-    <div class="card arch-node"><div class="ic">◉</div><h4 data-en="Code intake">استقبال الكود</h4><p data-en="Pasted code or files fetched from GitHub, read in the browser.">كود ملصوق أو ملفات من GitHub، تُقرأ داخل المتصفح.</p></div>
-    <div class="card arch-node"><div class="ic">⌁</div><h4 data-en="Rule engine">محرك القواعد</h4><p data-en="23 deterministic rules, plus data-flow tracking across lines, functions and files.">٢٣ قاعدة حتمية، مع تتبّع تدفّق البيانات عبر الأسطر والدوال والملفات.</p></div>
-    <div class="card arch-node"><div class="ic">✦</div><h4 data-en="Fix synthesis">صياغة الإصلاح</h4><p data-en="A language-aware patch, editable by the developer.">إصلاح يراعي اللغة، قابل للتعديل من المطوّر.</p></div>
-    <div class="card arch-node"><div class="ic">✓</div><h4 data-en="Proof Lab">مختبر الإثبات</h4><p data-en="Recorded check: fails on original, passes on fix.">فحص مُسجَّل: يفشل على الأصل وينجح على الإصلاح.</p></div>
-    <div class="card arch-node"><div class="ic">▤</div><h4 data-en="Report &amp; history">التقرير والسجل</h4><p data-en="PDF/JSON report and a local IndexedDB history.">تقرير PDF وJSON وسجل محلي في IndexedDB.</p></div>
-  </div>
-
   <h3 class="section-h" data-en="Roadmap">خارطة الطريق</h3>
-  <div class="roadmap">
-    <div class="card road done"><span class="tag">v0.1 ✓</span><p data-en="Rule engine with 9 rules, Arabic explanations and generated unit tests.">محرك قواعد بـ ٩ قواعد، وشرح عربي، واختبارات وحدة مُولَّدة.</p></div>
-    <div class="card road done"><span class="tag">v0.2 ✓</span><p data-en="Proof Lab: a fix is marked verified only after a recorded fail-on-original and pass-on-fix.">مختبر الإثبات: لا يُعلَّم الإصلاح «مُتحقَّقًا» إلا بعد تسجيل فشل على الأصل ونجاح على الإصلاح.</p></div>
-    <div class="card road done"><span class="tag">v0.3 ✓</span><p data-en="23 rules, GitHub repository scan, local history database, security dashboard and PDF report.">٢٣ قاعدة، وفحص مستودعات GitHub، وقاعدة بيانات محلية للسجل، ولوحة أمان، وتقرير PDF.</p></div>
-    <div class="card road done"><span class="tag">v0.4 ✓</span><p data-en="Data-flow tracking across lines, a 140-case accuracy suite, local file and folder upload, diff view, one-click fixed file, SARIF export, a strict Content-Security-Policy and offline install.">تتبّع تدفّق البيانات عبر الأسطر، ومجموعة اختبار دقة من ١٤٠ حالة، ورفع ملفات ومجلدات من الجهاز، وعرض الفرق، وتنزيل الملف المُصلَّح بضغطة، وتصدير SARIF، وسياسة أمان محتوى صارمة، والعمل دون إنترنت.</p></div>
-    <div class="card road done"><span class="tag">v0.5 ✓</span><p data-en="CodeShield Academy: the Vulnerability Hunt game with three levels, a lesson for every rule, XP, shield levels, daily goals, streaks and badges — saved locally, no account.">أكاديمية كودشيلد: لعبة «صيد الثغرات» بثلاثة مستويات، ودرس لكل قاعدة، ونقاط ودروع وهدف يومي وسلسلة أيام وشارات — محفوظة محليًا وبدون حساب.</p></div>
-    <div class="card road done"><span class="tag">v0.6 ✓</span><p data-en="National identity, every rule mapped to the NCA Essential Cybersecurity Controls (ECC-2:2024), animated Arabic video lessons, and a faster Vulnerability Hunt with streaks and a champions board.">هوية وطنية، وربط كل قاعدة بالضوابط الأساسية للأمن السيبراني من الهيئة الوطنية (ECC-2:2024)، ودروس مرئية عربية متحركة، ولعبة «صيد الثغرات» بسلاسل ولوحة أبطال.</p></div>
-    <div class="card road done"><span class="tag">v0.7 ✓</span><p data-en="Data flow across functions and across files, functions that return input or sanitise it are learned automatically, an NCA alignment panel and table in the PDF report, and a 155-case accuracy suite.">تتبّع البيانات بين الدوال وبين الملفات، والتعرّف تلقائيًا على الدوال التي تُرجع مدخلًا أو تنظّفه، ولوحة التوافق مع ضوابط الهيئة وجدولها في تقرير PDF، ومجموعة اختبار من ١٥٥ حالة.</p></div>
-    <div class="card road"><span class="tag">v0.8</span><p data-en="A VS Code extension, Java rules, and running the generated unit tests inside the browser.">إضافة لـ VS Code، وقواعد Java، وتشغيل اختبارات الوحدة المولَّدة داخل المتصفح.</p></div>
-    <div class="card road"><span class="tag">v1.0</span><p data-en="An AI layer that drafts fixes, with the rule engine kept as the verification gate; measured against the OWASP Benchmark.">طبقة ذكاء اصطناعي تصيغ الإصلاحات، مع إبقاء محرك القواعد بوابةً للتحقق، وقياس الدقة على OWASP Benchmark.</p></div>
-  </div>
-  <div class="footer"><span data-en="Built by Lamis Alanazi · Software &amp; Web Development">تطوير: لميس العنزي · تقنية البرمجيات وتطوير الويب</span><span class="ltr">© 2026 Lamis Alanazi · All Rights Reserved</span></div>
+  <ol class="timeline">
+    <li class="done" data-reveal="up"><span class="tag">v0.1 ✓</span><p data-en="Rule engine with 9 rules, Arabic explanations and generated unit tests.">محرك قواعد بـ ٩ قواعد، وشرح عربي، واختبارات وحدة مُولَّدة.</p></li>
+    <li class="done" data-reveal="up"><span class="tag">v0.2 ✓</span><p data-en="Proof Lab: a fix is marked verified only after a recorded fail-on-original and pass-on-fix.">مختبر الإثبات: لا يُعلَّم الإصلاح «مُتحقَّقًا» إلا بعد تسجيل فشل على الأصل ونجاح على الإصلاح.</p></li>
+    <li class="done" data-reveal="up"><span class="tag">v0.3 ✓</span><p data-en="23 rules, GitHub repository scan, local history database, security dashboard and PDF report.">٢٣ قاعدة، وفحص مستودعات GitHub، وقاعدة بيانات محلية للسجل، ولوحة أمان، وتقرير PDF.</p></li>
+    <li class="done" data-reveal="up"><span class="tag">v0.4 ✓</span><p data-en="Data-flow tracking across lines, a 140-case accuracy suite, local file and folder upload, diff view, one-click fixed file, SARIF export, a strict Content-Security-Policy and offline install.">تتبّع تدفّق البيانات عبر الأسطر، ومجموعة اختبار دقة من ١٤٠ حالة، ورفع ملفات ومجلدات من الجهاز، وعرض الفرق، وتنزيل الملف المُصلَّح بضغطة، وتصدير SARIF، وسياسة أمان محتوى صارمة، والعمل دون إنترنت.</p></li>
+    <li class="done" data-reveal="up"><span class="tag">v0.5 ✓</span><p data-en="CodeShield Academy: the Vulnerability Hunt game with three levels, a lesson for every rule, XP, shield levels, daily goals, streaks and badges — saved locally, no account.">أكاديمية كودشيلد: لعبة «صيد الثغرات» بثلاثة مستويات، ودرس لكل قاعدة، ونقاط ودروع وهدف يومي وسلسلة أيام وشارات — محفوظة محليًا وبدون حساب.</p></li>
+    <li class="done" data-reveal="up"><span class="tag">v0.6 ✓</span><p data-en="National identity, every rule mapped to the NCA Essential Cybersecurity Controls (ECC-2:2024), animated Arabic video lessons, and a faster Vulnerability Hunt with streaks and a champions board.">هوية وطنية، وربط كل قاعدة بالضوابط الأساسية للأمن السيبراني من الهيئة الوطنية (ECC-2:2024)، ودروس مرئية عربية متحركة، ولعبة «صيد الثغرات» بسلاسل ولوحة أبطال.</p></li>
+    <li class="done" data-reveal="up"><span class="tag">v0.7 ✓</span><p data-en="Data flow across functions and across files, functions that return input or sanitise it are learned automatically, an NCA alignment panel and table in the PDF report, and a 155-case accuracy suite.">تتبّع البيانات بين الدوال وبين الملفات، والتعرّف تلقائيًا على الدوال التي تُرجع مدخلًا أو تنظّفه، ولوحة التوافق مع ضوابط الهيئة وجدولها في تقرير PDF، ومجموعة اختبار من ١٥٥ حالة.</p></li>
+    <li data-reveal="up"><span class="tag">v0.8</span><p data-en="A VS Code extension, Java rules, and running the generated unit tests inside the browser.">إضافة لـ VS Code، وقواعد Java، وتشغيل اختبارات الوحدة المولَّدة داخل المتصفح.</p></li>
+    <li data-reveal="up"><span class="tag">v1.0</span><p data-en="An AI layer that drafts fixes, with the rule engine kept as the verification gate; measured against the OWASP Benchmark.">طبقة ذكاء اصطناعي تصيغ الإصلاحات، مع إبقاء محرك القواعد بوابةً للتحقق، وقياس الدقة على OWASP Benchmark.</p></li>
+  </ol>
+  <footer class="footer"><span data-en="Built by Lamis Alanazi · Software &amp; Web Development">تطوير: لميس العنزي · تقنية البرمجيات وتطوير الويب</span><span class="ltr">© 2026 Lamis Alanazi · All Rights Reserved</span></footer>
 </div></section>
 </main>
+
+<!-- side drawer: finding details and rule knowledge base -->
+<div class="drawer" id="drawer" hidden aria-hidden="true">
+  <div class="drawer-scrim" data-drawer-close></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-body"></div>
+  </aside>
+</div>
+
+<!-- YouTube player (privacy-enhanced; the iframe exists only while open) -->
+<div class="yt-modal" id="ytModal" hidden><div class="yt-dialog" role="dialog" aria-modal="true" aria-label="Video"></div></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="badge-pop" id="badgePop" role="status" aria-live="polite"></div>
@@ -400,7 +506,7 @@
     <label class="wel-label" for="welName" data-en="What should we call you? (optional)">بماذا نناديك؟ (اختياري)</label>
     <input class="input wel-input" id="welName" maxlength="30" autocomplete="off" data-ph-en="Your name" placeholder="اسمك">
     <p class="note" style="margin-top:6px" data-en="Saved only in this browser, to greet you on your dashboard.">يُحفظ في هذا المتصفح فقط، لنرحّب بك في لوحتك.</p>
-    <div class="row" style="justify-content:center;margin-top:16px">
+    <div class="row center" style="margin-top:16px">
       <button class="btn primary" id="welStart" data-en="Start →">ابدأ ←</button>
       <button class="btn" id="welSkip" data-en="Skip">تخطٍّ</button>
     </div>

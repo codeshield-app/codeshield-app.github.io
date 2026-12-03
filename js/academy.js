@@ -8,6 +8,11 @@ import { scanCode } from "./engine.js";
 import { videosHTML, initVideos } from "./videos.js";
 import { pilotHTML, initPilot } from "./pilot.js";
 import { progress, track, levelOf, BADGES, DAILY_GOAL } from "./progress.js";
+import { RULE_DOCS, owaspCode } from "./ruledocs.js";
+import { ATTACKS } from "./attacks.js";
+import { ncaFor } from "./nca.js";
+import { arText, reveal, stagger } from "./ui.js";
+import { mountReader, stopAll } from "./tts.js";
 
 const FILLERS = {
   python:[
@@ -272,53 +277,102 @@ export function initAcademy(ui){
   /* ---------- lessons ---------- */
   function lessonData(id){
     const ex = CASES.find(c => c.rule === id && c.vuln && !c.flow) || CASES.find(c => c.rule === id && c.vuln);
-    const safe = CASES.find(c => c.rule === id && !c.vuln);
+    const safe = CASES.find(c => c.rule === id && !c.vuln && (!ex || c.lang === ex.lang)) || CASES.find(c => c.rule === id && !c.vuln);
     let fixed = null;
     if (ex){ const f = scanCode(ex.code, ex.lang).findings.find(x => x.ruleId === id); if (f && f.autoPatch) fixed = ex.code.split("\n").map((l, k) => k + 1 === f.line ? f.patch : l).join("\n"); }
     return { ex, safe, fixed };
   }
   const SEV = { HIGH:["High", "عالية"], MEDIUM:["Medium", "متوسطة"], LOW:["Low", "منخفضة"] };
   const sev = x => T(...(SEV[x] || [x, x]));
+  const LANGN = { python:"Python", javascript:"JavaScript", php:"PHP", ruby:"Ruby", shell:"Shell" };
+  const first = s => (String(s).match(/^[^.!؟?]+[.!؟?]?/) || [s])[0].trim();
+  /* reading time from the lesson's real word count (≈ 150 words/min Arabic, 200 English) */
+  function readMin(r){
+    const d = RULE_DOCS[r.id] || {}, a = ATTACKS[r.id] || {};
+    const txt = [T(r.why_en, r.why_ar), T(d.how_en, d.how_ar), T(a.en, a.ar), T(r.fix_en, r.fix_ar), T(d.detect_en, d.detect_ar), T(d.limits_en, d.limits_ar)].join(" ");
+    const words = txt.split(/\s+/).filter(Boolean).length;
+    return { words, min:Math.max(1, Math.round(words / T(200, 150))) };
+  }
+  const codeBlock = (code, kind, title, lang) => `<figure class="cblock ${kind}">
+    <figcaption><span class="cb-ic">${kind === "bad" ? "✗" : "✓"}</span>${title}${lang ? `<span class="cb-lang">${LANGN[lang] || lang}</span>` : ""}
+      <button class="cb-copy" data-copy aria-label="${T("Copy code", "انسخ الكود")}">${glyph("copy")}</button></figcaption>
+    <pre class="ltr" dir="ltr"><code>${esc(code)}</code></pre></figure>`;
+
+  let reader = null;
   function lessonsHTML(){
     const P = progress();
     if (lessonOpen){
-      const r = RULES.find(x => x.id === lessonOpen), d = lessonData(r.id), done = !!P.lessons[r.id];
+      const r = RULES.find(x => x.id === lessonOpen), d = lessonData(r.id), done = !!P.lessons[r.id], doc = RULE_DOCS[r.id] || {}, atk = ATTACKS[r.id];
+      const idx = RULES.findIndex(x => x.id === r.id), prev = RULES[idx - 1], nxt = RULES[idx + 1], rm = readMin(r);
       if (!lessonQuiz) lessonQuiz = { order:shuffle(["safe", "vuln"]), chosen:null };
-      const q = lessonQuiz;
+      const q = lessonQuiz, nca = ncaFor(r.id);
+      const toc = [["ls-what", T("What is it?", "ما هي الثغرة؟")], ["ls-how", T("How it happens", "كيف تحدث؟")], ["ls-code", T("Vulnerable vs safe", "المصاب والآمن")],
+        ["ls-fix", T("How to protect", "كيف تحمي كودك")], ["ls-detect", T("How CodeShield detects it", "كيف يكتشفها كودشيلد")], ["ls-limits", T("Rule limits", "حدود القاعدة")], ["ls-quiz", T("Quick check", "اختبار سريع")]];
       return `
-        <div class="card card-pad lesson">
-          <div class="row" style="justify-content:space-between"><button class="btn sm" data-ac="lessons">${T("← All lessons", "→ كل الدروس")}</button>
-            <span class="row"><span class="chip ${r.severity.toLowerCase()}">${sev(r.severity)}</span><span class="chip meta">${r.cwe}</span>${done ? `<span class="chip vstate verified">✓ ${T("Completed", "مكتمل")}</span>` : ""}</span></div>
-          <h3>${esc(T(r.en, r.ar))}</h3>
-          <div class="lesson-sec"><div class="label">${T("What is it?", "ما هي؟")}</div><p>${esc(T(r.why_en, r.why_ar))}</p></div>
-          ${d.ex ? `<div class="lesson-sec"><div class="label">${T("Vulnerable example", "مثال مصاب")}</div><div class="finding-code ltr">${esc(d.ex.code)}</div></div>` : ""}
-          ${d.fixed ? `<div class="lesson-sec"><div class="label" style="color:var(--success)">${T("After the fix", "بعد الإصلاح")}</div><div class="code ltr" style="border-inline-start:3px solid var(--success)">${esc(d.fixed)}</div></div>` : ""}
-          <div class="lesson-sec"><div class="label">${T("How to protect yourself", "كيف تحمي كودك")}</div><p>${esc(T(r.fix_en, r.fix_ar))}</p></div>
-          <p class="note ltr">${esc(r.owasp)}</p>
-          ${d.safe && d.ex ? `
-          <div class="box lab" style="margin-top:14px">
-            <div class="label">${T("Quick check: which snippet is SAFE?", "اختبار سريع: أي الكودين آمن؟")}</div>
-            <div class="quiz">${q.order.map(k => {
-              const c = k === "safe" ? d.safe : d.ex;
-              const cls = q.chosen ? (k === "safe" ? "ok" : q.chosen === k ? "bad" : "") : "";
-              return `<button class="quiz-opt ${cls}" data-ac="quiz" data-k="${k}" ${q.chosen ? "disabled" : ""}><span class="ltr">${esc(c.code)}</span></button>`; }).join("")}</div>
-            ${q.chosen ? `<p style="margin-top:8px">${q.chosen === "safe" ? T("Correct — lesson complete! +20 XP the first time.", "صحيح — اكتمل الدرس! +٢٠ نقطة في أول مرة.") : T("Not quite — the highlighted one is safe. Try the next lesson or come back later.", "ليست هذه — المحدّد بالأخضر هو الآمن. جرّب مرة أخرى لاحقًا.")}</p>
-              <div class="row" style="margin-top:8px">${q.chosen !== "safe" ? `<button class="btn sm" data-ac="retry">${T("Try again", "حاول مرة أخرى")}</button>` : ""}${nextLessonBtn(r.id)}</div>` : ""}
-          </div>` : ""}
-        </div>`;
+      <article class="lesson" data-tts-root>
+        <nav class="crumbs" aria-label="${T("Breadcrumb", "مسار التنقل")}"><button class="linkbtn" data-ac="lessons">${T("← All lessons", "→ كل الدروس")}</button><span aria-hidden="true">/</span><span>${T(`Lesson ${idx + 1} of ${RULES.length}`, `الدرس ${idx + 1} من ${RULES.length}`)}</span></nav>
+        <header class="lesson-hero">
+          <div class="lh-chips"><span class="sev-badge ${r.severity.toLowerCase()}">${sev(r.severity)}</span><span class="chip mono">${r.cwe}</span><span class="chip mono">${owaspCode(r.owasp)}</span>${nca[0] ? `<span class="chip nca mono">ECC ${nca[0].id}</span>` : ""}
+            <span class="chip">${glyph("clock")} ${T(`${rm.min} min read`, `قراءة ${rm.min} ${rm.min > 2 && rm.min < 11 ? "دقائق" : "دقيقة"}`)}</span>${done ? `<span class="chip ok">✓ ${T("Completed", "مكتمل")}</span>` : `<span class="chip">+20 XP</span>`}</div>
+          <h2 data-tts>${esc(T(r.en, r.ar))}</h2>
+          <div class="lesson-tts" id="lessonTts"></div>
+        </header>
+        <div class="lesson-layout">
+          <aside class="lesson-toc"><div class="toc-card"><b>${T("In this lesson", "في هذا الدرس")}</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}" data-toc="${id}">${t}</a></li>`).join("")}</ol></div></aside>
+          <div class="lesson-content">
+            <section class="ls-summary" data-reveal="up">
+              <div class="lss-h">${glyph("bolt")} ${T("Quick summary", "ملخص سريع")}</div>
+              <ul>
+                <li><span class="lss-k danger">${T("The risk", "الخطر")}</span><span data-tts>${arText(T(first(r.why_en), first(r.why_ar)))}</span></li>
+                <li><span class="lss-k warn">${T("The cause", "السبب")}</span><span data-tts>${arText(T(first(doc.how_en || ""), first(doc.how_ar || "")))}</span></li>
+                <li><span class="lss-k ok">${T("The fix", "الحل")}</span><span data-tts>${arText(T(first(r.fix_en), first(r.fix_ar)))}</span></li>
+              </ul>
+            </section>
+            <section class="ls-sec" id="ls-what" data-reveal="up"><h3><span class="n">1</span>${T("What is it?", "ما هي الثغرة؟")}</h3><p data-tts>${arText(T(r.why_en, r.why_ar))}</p></section>
+            <section class="ls-sec" id="ls-how" data-reveal="up"><h3><span class="n">2</span>${T("How it happens", "كيف تحدث؟")}</h3><p data-tts>${arText(T(doc.how_en || "", doc.how_ar || ""))}</p>
+              ${atk ? `<div class="callout danger"><div class="co-h">${glyph("sword")} ${T("How would an attacker use it?", "كيف يستغلها المهاجم؟")}</div>
+                <div class="attack-in"><span>${T("Attacker sends", "المهاجم يرسل")}</span><code dir="ltr">${esc(atk.input)}</code></div>
+                <p data-tts>${arText(T(atk.en, atk.ar))}</p><small>${T("Teaching example — never test on systems you don't own.", "مثال تعليمي — لا تجرّبه أبدًا على أنظمة لا تملكها.")}</small></div>` : ""}</section>
+            <section class="ls-sec" id="ls-code" data-reveal="up"><h3><span class="n">3</span>${T("Vulnerable code vs safe code", "الكود المصاب والكود الآمن")}</h3>
+              <div class="compare">${d.ex ? codeBlock(d.ex.code, "bad", T("Vulnerable", "كود مصاب"), d.ex.lang) : ""}
+                ${d.fixed ? codeBlock(d.fixed, "good", T("After CodeShield's fix", "بعد إصلاح كودشيلد"), d.ex.lang) : d.safe ? codeBlock(d.safe.code, "good", T("Safe version", "نسخة آمنة"), d.safe.lang) : ""}</div>
+              <p class="note">${T("Both snippets come from CodeShield's labelled test set and are checked by the engine.", "المثالان من مجموعة اختبار كودشيلد المُصنَّفة، ويتحقق منهما المحرك نفسه.")}</p></section>
+            <section class="ls-sec" id="ls-fix" data-reveal="up"><h3><span class="n">4</span>${T("How to protect your code", "كيف تحمي كودك")}</h3><div class="callout ok"><p data-tts>${arText(T(r.fix_en, r.fix_ar))}</p></div></section>
+            <section class="ls-sec" id="ls-detect" data-reveal="up"><h3><span class="n">5</span>${T("How CodeShield detects it", "كيف يكتشفها كودشيلد")}</h3><p data-tts>${arText(T(doc.detect_en || "", doc.detect_ar || ""))}</p>
+              <div class="std-mini"><span><small>CWE</small><b class="mono">${r.cwe}</b></span><span><small>OWASP</small><b class="mono">${esc(r.owasp)}</b></span>${nca.map(c => `<span><small>NCA ECC-2:2024</small><b class="mono">${c.id}</b><em>${esc(T(c.en, c.ar))}</em></span>`).join("")}</div></section>
+            <section class="ls-sec" id="ls-limits" data-reveal="up"><h3><span class="n">6</span>${T("Rule limits", "حدود القاعدة")}</h3><div class="callout warn"><p data-tts>${arText(T(doc.limits_en || "", doc.limits_ar || ""))}</p></div></section>
+            ${d.safe && d.ex ? `
+            <section class="ls-sec" id="ls-quiz" data-reveal="up"><h3><span class="n">7</span>${T("Quick check: which snippet is SAFE?", "اختبار سريع: أي الكودين آمن؟")}</h3>
+              <div class="quiz">${q.order.map((k, n) => {
+                const c = k === "safe" ? d.safe : d.ex;
+                const cls = q.chosen ? (k === "safe" ? "ok" : q.chosen === k ? "bad" : "") : "";
+                return `<button class="quiz-opt ${cls}" data-ac="quiz" data-k="${k}" ${q.chosen ? "disabled" : ""}><span class="qo-n">${["A", "B"][n]}</span><code dir="ltr">${esc(c.code)}</code>${q.chosen && k === "safe" ? `<span class="qo-tag">✓ ${T("safe", "آمن")}</span>` : ""}</button>`; }).join("")}</div>
+              ${q.chosen ? `<div class="quiz-res ${q.chosen === "safe" ? "ok" : "bad"}">${q.chosen === "safe" ? `${glyph("shieldok")} ${T("Correct — lesson complete! +20 XP the first time.", "صحيح — اكتمل الدرس! ‎+20‎ نقطة في أول مرة.")}` : `${T("Not quite — the snippet marked safe is the right answer.", "ليست هذه — الإجابة الصحيحة هي الكود المعلَّم «آمن».")}`}
+                <div class="row">${q.chosen !== "safe" ? `<button class="btn sm" data-ac="retry">${T("Try again", "حاول مرة أخرى")}</button>` : ""}</div></div>` : ""}
+            </section>` : ""}
+            <nav class="lesson-nav">
+              ${prev ? `<button class="ln-btn" data-ac="open" data-rule="${prev.id}"><small>${T("Previous lesson", "الدرس السابق")}</small><b>${esc(T(prev.en, prev.ar))}</b></button>` : "<span></span>"}
+              ${nxt ? `<button class="ln-btn next" data-ac="open" data-rule="${nxt.id}"><small>${T("Next lesson", "الدرس التالي")}</small><b>${esc(T(nxt.en, nxt.ar))}</b></button>` : ""}
+            </nav>
+          </div>
+        </div>
+      </article>`;
     }
     const nDone = Object.keys(P.lessons).length;
-    return `<div class="lesson-head"><b>${T(`You've completed ${nDone} of ${RULES.length} lessons`, `أكملت ${nDone.toLocaleString("ar-SA")} من ${RULES.length.toLocaleString("ar-SA")} درس`)}</b><span class="note">${T("Each lesson: what it is, an example, the fix, and a quick check.", "كل درس فيه: وش هي الثغرة، ومثال، والإصلاح، واختبار سريع.")}</span><div class="an-bar"><span style="width:${Math.round(nDone / RULES.length * 100)}%"></span></div></div>
-    <div class="lesson-grid">${RULES.map(r => `
-      <button class="card lesson-card ${P.lessons[r.id] ? "done" : ""}" data-ac="open" data-rule="${r.id}">
-        <span class="row" style="justify-content:space-between;width:100%"><span class="chip ${r.severity.toLowerCase()}">${sev(r.severity)}</span>${P.lessons[r.id] ? `<span class="done-tag">✓ ${T("Done", "مكتمل")}</span>` : "<span class='note'>+20 XP</span>"}</span>
-        <b>${esc(T(r.en, r.ar))}</b><span class="note ltr">${r.cwe}</span>
-      </button>`).join("")}</div>`;
+    const show = RULES.filter(r => lessonFilter === "all" || (lessonFilter === "done") === !!P.lessons[r.id]);
+    return `<div class="lesson-head">
+      <div class="lh-prog"><div class="lh-ring" style="--p:${nDone / RULES.length}"><b>${Math.round(nDone / RULES.length * 100)}%</b></div>
+        <div><b>${T(`You've completed ${nDone} of ${RULES.length} lessons`, `أكملت ${nDone} من ${RULES.length} درسًا`)}</b><span class="note">${T("Each lesson: what it is, how it happens, vulnerable vs safe code, the fix, how the engine detects it, its limits and a quick check.", "كل درس فيه: ما هي الثغرة، وكيف تحدث، ومقارنة الكود المصاب بالآمن، والإصلاح، وكيف يكتشفها المحرك، وحدودها، واختبار سريع.")}</span></div></div>
+      <div class="seg" role="tablist">${[["all", T("All", "الكل")], ["todo", T("Not done", "غير مكتملة")], ["done", T("Completed", "مكتملة")]].map(([k, t]) => `<button role="tab" aria-selected="${lessonFilter === k}" class="${lessonFilter === k ? "on" : ""}" data-ac="lfilter" data-f="${k}">${t}</button>`).join("")}</div>
+    </div>
+    <div class="lesson-grid" data-stagger>${show.map(r => { const rm = readMin(r), dn = !!P.lessons[r.id]; return `
+      <button class="lesson-card sev-${r.severity.toLowerCase()} ${dn ? "done" : ""}" data-ac="open" data-rule="${r.id}" data-reveal="up">
+        <span class="lc-top"><span class="sev-badge ${r.severity.toLowerCase()}">${sev(r.severity)}</span>${dn ? `<span class="done-tag">✓ ${T("Done", "مكتمل")}</span>` : `<span class="note">+20 XP</span>`}</span>
+        <b>${esc(T(r.en, r.ar))}</b>
+        <span class="lc-foot"><span class="mono">${r.cwe}</span><span>${glyph("clock")} ${T(`${rm.min} min`, `${rm.min} د`)}</span></span>
+      </button>`; }).join("") || `<div class="empty">${T("Nothing here yet.", "لا يوجد شيء هنا بعد.")}</div>`}</div>`;
   }
-  function nextLessonBtn(id){
-    const i = RULES.findIndex(r => r.id === id), n = RULES[i + 1];
-    return n ? `<button class="btn primary sm" data-ac="open" data-rule="${n.id}">${T("Next lesson →", "الدرس التالي ←")}</button>` : "";
-  }
+  let lessonFilter = "all";
 
   function badgesHTML(){
     const P = progress();
@@ -329,17 +383,43 @@ export function initAcademy(ui){
       </div>`).join("")}</div>`;
   }
 
+  function moveInd(){
+    const bar = document.querySelector(".acad-tabs"), on = bar && bar.querySelector(".tab.active"), ind = bar && bar.querySelector(".tab-ind");
+    if (!on || !ind) return;
+    ind.style.width = on.offsetWidth + "px"; ind.style.transform = `translateX(${on.offsetLeft}px)`;
+  }
+  let lastView = "";
   function renderBody(){
     renderHeader();
-    $("acadBody").innerHTML = tab === "hunt" ? huntHTML() : tab === "lessons" ? lessonsHTML() : tab === "videos" ? videosHTML(T, esc) : tab === "pilot" ? pilotHTML(T, esc) : badgesHTML();
+    if (reader){ reader.destroy(); reader = null; }
+    const body = $("acadBody");
+    const view = tab + "|" + (tab === "lessons" ? lessonOpen || "list" : "") + "|" + (game ? game.i + game.phase : "");
+    body.innerHTML = tab === "hunt" ? huntHTML() : tab === "lessons" ? lessonsHTML() : tab === "videos" ? videosHTML(T, esc) : tab === "pilot" ? pilotHTML(T, esc) : badgesHTML();
+    if (view.split("|")[0] + view.split("|")[1] !== lastView.split("|")[0] + lastView.split("|")[1]){ body.classList.remove("view-in"); void body.offsetWidth; body.classList.add("view-in"); }
+    lastView = view;
     if (tab === "videos") vids.refresh();
+    if (tab === "lessons" && lessonOpen){
+      const host = document.getElementById("lessonTts");
+      const segs = [...body.querySelectorAll("[data-tts]")].map(el => ({ el, text:el.textContent }));
+      if (host) reader = mountReader(host, { key:lessonOpen + ":" + document.documentElement.lang, lang:document.documentElement.lang === "en" ? "en" : "ar", segs, T });
+    }
+    if (tab === "badges") stagger(body.querySelectorAll(".badge-card"), 40);
+    reveal(body);
+    requestAnimationFrame(moveInd);
   }
+  window.addEventListener("resize", () => requestAnimationFrame(moveInd));
   const vids = initVideos(T, esc, () => renderBody());
   initPilot(() => renderBody(), toast);
 
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-actab]");
-    if (t){ tab = t.dataset.actab; if (tab !== "videos") vids.stop(); if (tab !== "lessons"){ lessonOpen = null; lessonQuiz = null; } renderBody(); return; }
+    if (t){ tab = t.dataset.actab; if (tab !== "videos") vids.stop(); stopAll(); if (tab !== "lessons"){ lessonOpen = null; lessonQuiz = null; } renderBody(); return; }
+    const cp = e.target.closest("[data-copy]");
+    if (cp){ const code = cp.closest(".cblock").querySelector("code").textContent;
+      const ok = () => toast(T("Code copied ✓", "تم نسخ الكود ✓"), "success");
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(code).then(ok, () => {}); return; }
+    const tc = e.target.closest("[data-toc]");
+    if (tc){ e.preventDefault(); const sec = document.getElementById(tc.dataset.toc); if (sec) sec.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
     const a = e.target.closest("[data-ac]"); if (!a) return;
     const act = a.dataset.ac;
     if (act === "start") startRound(a.dataset.level);
@@ -347,12 +427,13 @@ export function initAcademy(ui){
     else if (act === "line" && game && game.phase === "line"){ game.picked = Number(a.dataset.n); game.phase = "type"; renderBody(); }
     else if (act === "type" && game && game.phase === "type"){ game.chosen = a.dataset.rule; finishQuestion(false); }
     else if (act === "next") next();
-    else if (act === "open"){ lessonOpen = a.dataset.rule; lessonQuiz = null; tab = "lessons"; renderBody(); (document.getElementById("acadBody") || document.getElementById("learn")).scrollIntoView({ block:"start" }); }
+    else if (act === "open"){ lessonOpen = a.dataset.rule; lessonQuiz = null; tab = "lessons"; stopAll(); vids.stop(); renderBody(); const top = document.querySelector(".acad-tabs"); if (top) window.scrollTo({ top:Math.max(0, top.getBoundingClientRect().top + scrollY - 80), behavior:"smooth" }); }
     else if (act === "lessons"){ lessonOpen = null; lessonQuiz = null; renderBody(); }
+    else if (act === "lfilter"){ lessonFilter = a.dataset.f; renderBody(); }
     else if (act === "quiz" && lessonQuiz && !lessonQuiz.chosen){ lessonQuiz.chosen = a.dataset.k; if (a.dataset.k === "safe") track("lesson", { rule:lessonOpen }); renderBody(); }
     else if (act === "retry"){ lessonQuiz = null; renderBody(); }
     else if (act === "name"){ ui.askName(); }
   });
 
-  return { render:renderBody, renderHeader, isPlaying:() => !!game && game.phase !== "done" };
+  return { render:renderBody, renderHeader, stop:() => { if (reader){ reader.stop(); } stopAll(); vids.stop(); }, isPlaying:() => !!game && game.phase !== "done" };
 }

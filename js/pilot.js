@@ -1,4 +1,5 @@
 import { glyph, tile } from "./icons.js";
+import { confirmBox } from "./ui.js";
 /* CodeShield — field study ("التجربة الميدانية").
    Measures learning with a short pre-test, a learning session in the Academy, and the
    same test afterwards. Answers are anonymous and stay in this browser. A participant on
@@ -188,7 +189,11 @@ export function initPilot(rerender, toast){
       const l = document.createElement("a"); l.href = url; l.download = "codeshield-field-study.csv"; l.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
       return;
     }
-    else if (a === "clear"){ if (!confirm("حذف كل نتائج التجربة من هذا الجهاز؟ لا يمكن التراجع.")) return; save({ people:[] }); }
+    else if (a === "clear"){
+      confirmBox({ title:"حذف نتائج التجربة", text:"حذف كل نتائج التجربة من هذا الجهاز؟ لا يمكن التراجع.", ok:"حذف", cancel:"إلغاء", danger:true })
+        .then(y => { if (!y) return; save({ people:[] }); keepSt(); rerender(); });
+      return;
+    }
     else return;
     keepSt();
     const keep = window.scrollY; rerender(); if (a === "ans" || ["cPre", "cPost", "use", "ar"].includes(a)) window.scrollTo(0, keep);

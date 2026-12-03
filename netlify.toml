@@ -1,0 +1,5 @@
+# CodeShield is a static site (no build step). This file only tells Netlify where the
+# optional read-aloud function lives. Static hosting keeps working without it.
+[build]
+  publish = "."
+  functions = "netlify/functions"
